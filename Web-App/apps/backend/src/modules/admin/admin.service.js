@@ -4,7 +4,7 @@ const repository = require('./admin.repository');
 const env = require('../../config/env');
 const { keepDemoLogin } = require('../../middleware/auth');
 
-const JWT_EXPIRY = '24h';
+const JWT_EXPIRY = '8h';
 // Compared when there is no account, so an unknown email takes as long as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync('no-such-account', 10);
 

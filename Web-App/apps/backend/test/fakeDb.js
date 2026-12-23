@@ -42,6 +42,9 @@ db.from = (table) => {
     if (update) found.forEach((r) => Object.assign(r, JSON.parse(JSON.stringify(update))));
     const names = columns.split(',').map((c) => c.trim());
     const data = found.map((r) => (columns === '*' || columns.includes('(') ? { ...r } : Object.fromEntries(names.map((c) => [c, r[c]]))));
+    if (table === 'incidents' && columns.includes('incident_dispatch(')) {
+      data.forEach((r) => { r.incident_dispatch = db.tables.incident_dispatch.filter((d) => d.incident_id === r.incident_id); });
+    }
     if (!one) return { data, count: data.length, error: null };
     if (data.length) return { data: data[0], error: null };
     return { data: null, error: one === 'single' ? { code: 'PGRST116', message: 'no rows' } : null };

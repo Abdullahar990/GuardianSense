@@ -1,6 +1,8 @@
 const { body, param, validationResult } = require('express-validator');
 
 const MAX_INT = 2147483647; // Postgres integer
+const PHONE = /^[0-9 ()+-]+$/;
+const PHONE_MESSAGE = 'phone may only contain digits, spaces, + - ( )';
 
 const validateCreateStation = [
   body('station_name')
@@ -21,7 +23,8 @@ const validateCreateStation = [
     .isString().withMessage('phone must be a string').bail()
     .trim()
     .notEmpty().withMessage('phone is required')
-    .matches(/^\+?[1-9]\d{1,14}$/).withMessage('phone must be a valid phone number format'),
+    .isLength({ max: 20 }).withMessage('phone must be at most 20 characters')
+    .matches(PHONE).withMessage(PHONE_MESSAGE),
   body('email')
     .isString().withMessage('email must be a string').bail()
     .trim()
@@ -36,7 +39,7 @@ const validateUpdateStation = [
   body('station_name').optional().isString().withMessage('station_name must be a string').bail().trim().notEmpty().isLength({ max: 150 }).withMessage('station_name is not valid'),
   body('address').optional().isString().withMessage('address must be a string').bail().trim().notEmpty().withMessage('address is not valid'),
   body('city').optional().isString().withMessage('city must be a string').bail().trim().notEmpty().isLength({ max: 100 }).withMessage('city is not valid'),
-  body('phone').optional().isString().withMessage('phone must be a string').bail().trim().matches(/^\+?[1-9]\d{1,14}$/).withMessage('phone must be a valid phone number format'),
+  body('phone').optional().isString().withMessage('phone must be a string').bail().trim().isLength({ max: 20 }).withMessage('phone must be at most 20 characters').matches(PHONE).withMessage(PHONE_MESSAGE),
   body('email').optional().isString().withMessage('email must be a string').bail().trim().isEmail().withMessage('email must be a valid email address'),
 ];
 

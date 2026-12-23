@@ -86,12 +86,16 @@ const softDelete = async (id) => {
 const findAllActiveIncidents = async () => {
   const { data, error } = await supabase
     .from('incidents')
-    .select('*')
+    .select('*, incident_dispatch(responder_type)')
     .eq('is_active', true)
     .order('detected_at', { ascending: false });
 
   if (error) throw error;
-  return data;
+  // `taken` says only that a responder of this kind holds the incident, never which one.
+  return data.map(({ incident_dispatch, ...incident }) => ({
+    ...incident,
+    taken: !!incident_dispatch?.some((d) => d.responder_type === 'Hospital'),
+  }));
 };
 
 const findIncidentById = async (incidentId) => {
