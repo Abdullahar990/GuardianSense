@@ -50,7 +50,8 @@ export function Login({ name, icon: Icon, about, email: demoEmail, others, regis
   return (
     <main className="login">
       <div className="preview" aria-hidden="true" inert>
-        <QueueList rows={PREVIEW} />
+        {/* Admins (the only portal without registration) read incidents but cannot dispatch. */}
+        <QueueList rows={PREVIEW} readOnly={!register} />
       </div>
       {/* No lens here: drawing it over a whole card blocks a slow phone for seconds. */}
       <div className="login-card glass">

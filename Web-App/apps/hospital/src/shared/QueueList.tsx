@@ -14,7 +14,7 @@ function arrows(e: React.KeyboardEvent<HTMLUListElement>) {
   rows[Math.max(0, Math.min(rows.length - 1, to))]?.focus()
 }
 
-export function QueueList({ rows, busy, onOpen, onAction }: { rows: Row[]; busy?: number | string | null; onOpen?: (r: Row) => void; onAction?: (r: Row) => void }) {
+export function QueueList({ rows, readOnly, busy, onOpen, onAction }: { rows: Row[]; readOnly?: boolean; busy?: number | string | null; onOpen?: (r: Row) => void; onAction?: (r: Row) => void }) {
   return (
     <ul className="queue" aria-label="Incident queue" onKeyDown={arrows}>
       {rows.map((r) => (
@@ -25,7 +25,7 @@ export function QueueList({ rows, busy, onOpen, onAction }: { rows: Row[]; busy?
             <span className="row-place">{place(r)}</span>
           </button>
           <Status state={r.state} />
-          {r.state in NEXT_ACTION && (
+          {!readOnly && r.state in NEXT_ACTION && (
             <button
               type="button"
               className={`btn row-action ${r.state === "Unassigned" ? "btn-primary" : "btn-plain"}`}
