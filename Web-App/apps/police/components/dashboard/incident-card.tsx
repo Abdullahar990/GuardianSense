@@ -14,12 +14,12 @@ export function IncidentCard({ title, description, location, time, onAction, act
   return (
     <div className={`rounded-xl border border-gray-200 bg-white p-4`}>
       <div className="flex items-start justify-end mb-2">
-        <span className="text-xs text-gray-500">{time}</span>
+        <span className="text-xs text-gray-600">{time}</span>
       </div>
       <h4 className="font-semibold text-gray-900 mb-1">{title}</h4>
       <p className="text-sm text-gray-600 mb-3">{description}</p>
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1 text-sm text-gray-500">
+        <div className="flex items-center gap-1 text-sm text-gray-600">
           <MapPinIcon className="w-4 h-4 shrink-0" />
           <span className="truncate">{location}</span>
         </div>

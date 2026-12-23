@@ -9,68 +9,21 @@ import {
   SettingsIcon,
 } from "../shared/icons"
 import Link from "next/link"
-import { useAuth } from "../auth/auth-provider"
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL
+import { useCallback } from "react"
+import { useLoad } from "../shared/load"
+import { clearSession, fetchBoard, type Hospital } from "@/lib/api"
 
 interface SidebarProps {
-  activeItem?: string
+  hospital: Hospital
+  activeItem: string
+  open: boolean
+  onClose: () => void
 }
 
-export function Sidebar({ activeItem = "Dashboard" }: SidebarProps) {
-  const { logout, hospital, token } = useAuth()
-  const router = useRouter()
-  const [activeCount, setActiveCount] = useState(0)
-
-  useEffect(() => {
-    if (!hospital?.hospital_id || !token) return
-    const fetchActiveCounts = async () => {
-      try {
-        const [dispatchRes, incidentRes] = await Promise.all([
-          fetch(`${API_URL}/api/hospitals/${hospital.hospital_id}/dispatches`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          fetch(`${API_URL}/api/hospitals/incidents/active`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-        ])
-
-        if (dispatchRes.status === 401 || incidentRes.status === 401) {
-          router.push("/login")
-          return
-        }
-
-        const dispatchData = await dispatchRes.json()
-        const incidentData = await incidentRes.json()
-
-        let count = 0
-
-        // Count active dispatches (Pending / En Route)
-        if (dispatchData.success) {
-          const activeDispatchCount = dispatchData.data.filter(
-            (d: Record<string, unknown>) => d.dispatch_status === "Pending" || d.dispatch_status === "En Route"
-          ).length
-          count += activeDispatchCount
-
-          // Count unassigned incidents (not yet dispatched by this hospital)
-          if (incidentData.success) {
-            const dispatchedIds = new Set(dispatchData.data.map((d: Record<string, unknown>) => d.incident_id))
-            const unassigned = incidentData.data.filter(
-              (inc: Record<string, unknown>) => !dispatchedIds.has(inc.incident_id)
-            ).length
-            count += unassigned
-          }
-        }
-
-        setActiveCount(count)
-      } catch (e) {
-        console.error("Sidebar: Failed to fetch active counts", e)
-      }
-    }
-    fetchActiveCounts()
-  }, [hospital?.hospital_id, token])
+export function Sidebar({ hospital, activeItem, open, onClose }: SidebarProps) {
+  // Badge only: the page itself reports load errors.
+  const { data } = useLoad(useCallback(() => fetchBoard(hospital.hospital_id), [hospital.hospital_id]))
+  const activeCount = data ? data.open.length + data.unassigned.length : 0
 
   const navItems = [
     { icon: LayoutDashboardIcon, label: "Dashboard", href: "/dashboard" },
@@ -81,15 +34,26 @@ export function Sidebar({ activeItem = "Dashboard" }: SidebarProps) {
   ]
 
   return (
-    <aside className="sticky top-0 h-screen flex-shrink-0 overflow-y-auto w-64 bg-gradient-to-b from-teal-600 to-teal-700 p-4 flex flex-col">
+    <>
+      {open && <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-40 bg-black/50 lg:hidden" />}
+      <aside
+        id="sidebar"
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+        className={`${open ? "fixed inset-y-0 left-0 z-50 flex" : "hidden"} w-64 shrink-0 flex-col overflow-y-auto bg-gradient-to-b from-teal-700 to-teal-800 p-4 lg:sticky lg:top-[var(--banner,0px)] lg:z-auto lg:flex lg:h-[calc(100vh-var(--banner,0px))]`}
+      >
+        {open && (
+          <button autoFocus onClick={onClose} className="self-end pb-2 text-sm text-white underline lg:hidden">
+            Close menu
+          </button>
+        )}
       {/* Logo */}
       <div className="flex items-center gap-3 mb-8 px-2">
         <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
           <HeartIcon className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h1 className="text-white font-bold">GuardianSense</h1>
-          <p className="text-teal-200 text-xs">Medical Center</p>
+          <p className="text-white font-bold">GuardianSense</p>
+          <p className="text-teal-50 text-xs">Medical Center</p>
         </div>
       </div>
 
@@ -101,8 +65,10 @@ export function Sidebar({ activeItem = "Dashboard" }: SidebarProps) {
             <Link
               key={item.label}
               href={item.href}
+              onClick={onClose}
+              aria-current={isActive ? "page" : undefined}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                isActive ? "bg-amber-400 text-gray-900 font-medium shadow-lg" : "text-teal-100 hover:bg-white/10"
+                isActive ? "bg-amber-400 text-gray-900 font-medium shadow-lg" : "text-teal-50 hover:bg-white/10"
               }`}
             >
               <item.icon className="w-5 h-5" />
@@ -110,7 +76,7 @@ export function Sidebar({ activeItem = "Dashboard" }: SidebarProps) {
               {item.badge !== undefined && item.badge > 0 && (
                 <span
                   className={`ml-auto text-xs px-2 py-0.5 rounded-full ${
-                    isActive ? "bg-gray-900 text-white" : "bg-red-500 text-white"
+                    isActive ? "bg-gray-900 text-white" : "bg-red-600 text-white"
                   }`}
                 >
                   {item.badge}
@@ -123,13 +89,14 @@ export function Sidebar({ activeItem = "Dashboard" }: SidebarProps) {
 
       {/* Logout */}
       <button
-        onClick={logout}
-        className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500 text-white hover:bg-red-600 transition-all mt-auto shadow-md font-medium"
+        onClick={clearSession}
+        className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all mt-auto shadow-md font-medium"
       >
         <LogOutIcon className="w-5 h-5" />
         <span>Logout</span>
       </button>
     </aside>
+    </>
   )
 }
 

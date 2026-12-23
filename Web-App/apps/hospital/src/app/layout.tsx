@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "../../components/auth/auth-provider";
+import { DemoBanner } from "../../components/shared/demo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,8 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GuardianSense - Hospital Portal",
-  description: "Hospital management and emergency dispatch system",
+  metadataBase: new URL("https://abdullah-guardiansense-hospital.vercel.app"),
+  title: "GuardianSense Hospital Portal: demo",
+  description: "Demo of the GuardianSense hospital portal: view sample incidents and mark dispatches. Not connected to real emergency services.",
+  openGraph: { title: "GuardianSense Hospital Portal: demo", description: "Demo of the GuardianSense hospital portal: view sample incidents and mark dispatches. Not connected to real emergency services.", images: ["/og.png"] },
 };
 
 export default function RootLayout({
@@ -28,7 +30,8 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <AuthProvider>{children}</AuthProvider>
+        <DemoBanner />
+        {children}
       </body>
     </html>
   );

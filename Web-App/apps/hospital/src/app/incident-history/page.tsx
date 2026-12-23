@@ -1,123 +1,78 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Sidebar } from "../../../components/dashboard/sidebar"
-import { Header } from "../../../components/dashboard/header"
+import { useCallback } from "react"
+import { Shell } from "../../../components/dashboard/shell"
 import { LocationIcon, CalendarIcon } from "../../../components/shared/icons"
-import { useAuth } from "../../../components/auth/auth-provider"
-import { useRouter } from "next/navigation"
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL
+import { LoadState, useLoad } from "../../../components/shared/load"
+import { coords, fetchBoard, type Hospital } from "@/lib/api"
 
 export default function IncidentHistoryPage() {
-  const { hospital, token } = useAuth()
-  const router = useRouter()
-  const [resolvedDispatches, setResolvedDispatches] = useState<Record<string, unknown>[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState("")
+  return <Shell active="Incident History">{(hospital) => <Content hospital={hospital} />}</Shell>
+}
 
-  useEffect(() => {
-    if (!hospital?.hospital_id || !token) return
-
-    const fetchDispatches = async () => {
-      try {
-        setIsLoading(true)
-        const res = await fetch(`${API_URL}/api/hospitals/${hospital.hospital_id}/dispatches`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        const data = await res.json()
-        if (res.status === 401) { router.push("/login"); return }
-        if (data.success) {
-          const resolved = data.data.filter((d: Record<string, unknown>) => d.dispatch_status === "Resolved")
-          setResolvedDispatches(resolved)
-        } else {
-          setError(data.message || "Failed to fetch dispatches")
-        }
-      } catch {
-        setError("Network error fetching dispatches")
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    fetchDispatches()
-  }, [hospital?.hospital_id, token])
+function Content({ hospital }: { hospital: Hospital }) {
+  const board = useLoad(useCallback(() => fetchBoard(hospital.hospital_id), [hospital.hospital_id]))
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <Sidebar activeItem="Incident History" />
-      <div className="flex-1 flex flex-col">
-        <Header />
-        <main className="flex-1 p-8">
-          <div className="mb-6">
-            <h1 className="text-2xl font-semibold text-gray-900">Incident History</h1>
-            <p className="text-gray-500">Complete record of past incidents and responses</p>
-          </div>
+    <>
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold text-gray-900">Incident History</h1>
+        <p className="text-gray-600">Resolved dispatches of your hospital</p>
+      </div>
 
-          {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 font-medium">
-              {error}
-            </div>
-          )}
-
+      <LoadState {...board}>
+        {({ dispatches }) => {
+          const resolvedDispatches = dispatches.filter((d) => d.dispatch_status === "Resolved")
+          return (
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-            {isLoading ? (
-              <div className="p-8 text-center text-gray-500">Loading incident history...</div>
-            ) : resolvedDispatches.length === 0 ? (
-              <div className="p-8 text-center text-gray-500">No resolved incidents found.</div>
+            {resolvedDispatches.length === 0 ? (
+              <div className="p-8 text-center text-gray-600">No resolved incidents found.</div>
             ) : (
-              <table className="w-full">
+              <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Resolved incidents">
+              <table className="w-full min-w-[640px]">
                 <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-600 uppercase tracking-wider">
                       Incident Ref
                     </th>
-                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-600 uppercase tracking-wider">
                       Location
                     </th>
-                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-600 uppercase tracking-wider">
                       Date & Time
                     </th>
-                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="text-left px-6 py-4 text-xs font-medium text-gray-600 uppercase tracking-wider">
                       Status
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {resolvedDispatches.map((dispatch) => {
-                    const incidents = dispatch.incidents as Record<string, unknown> | undefined
                     return (
-                      <tr key={String(dispatch.dispatch_id)} className="hover:bg-gray-50">
+                      <tr key={dispatch.dispatch_id} className="hover:bg-gray-50">
                         <td className="px-6 py-4">
                           <span className="text-sm font-medium text-gray-900">
-                            Incident #{String(dispatch.incident_id)}
+                            Incident #{dispatch.incident_id}
                           </span>
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
-                            <LocationIcon className="w-4 h-4 text-gray-400" />
+                            <LocationIcon className="w-4 h-4 text-gray-600" />
                             <span className="text-sm text-gray-600">
-                              {incidents?.latitude && incidents?.longitude
-                                ? `${Number(incidents.latitude).toFixed(4)}, ${Number(incidents.longitude).toFixed(4)}`
-                                : "Unknown Location"}
+                              {coords(dispatch.incidents)}
                             </span>
                           </div>
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
-                            <CalendarIcon className="w-4 h-4 text-gray-400" />
+                            <CalendarIcon className="w-4 h-4 text-gray-600" />
                             <span className="text-sm text-gray-600">
-                              {dispatch.dispatched_at
-                                ? new Date(String(dispatch.dispatched_at)).toLocaleString()
-                                : "Unknown"}
+                              {new Date(dispatch.dispatched_at).toLocaleString()}
                             </span>
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <div className="flex items-center gap-1 text-green-600">
+                          <div className="flex items-center gap-1 text-green-800">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
@@ -129,10 +84,12 @@ export default function IncidentHistoryPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
-        </main>
-      </div>
-    </div>
+          )
+        }}
+      </LoadState>
+    </>
   )
 }

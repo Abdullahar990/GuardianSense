@@ -2,11 +2,14 @@
 
 import type React from "react"
 
-import { useState } from "react"
-import { UserIcon, LockIcon, EyeIcon, EyeOffIcon, ShieldCheckIcon } from "../shared/icons"
-import { useAuth } from "../auth/auth-provider"
+import { useEffect, useState, useSyncExternalStore } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
+import { UserIcon, LockIcon, EyeIcon, EyeOffIcon } from "../shared/icons"
+import { useSession } from "../auth/use-session"
+import { DEMO, login } from "@/lib/api"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL
+const noChange = () => () => {}
 
 export function HospitalLoginForm() {
   const [showPassword, setShowPassword] = useState(false)
@@ -14,40 +17,34 @@ export function HospitalLoginForm() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const { login } = useAuth()
+  const router = useRouter()
+  const session = useSession()
+  const ended = useSyncExternalStore(noChange, () => location.search.includes("ended=1"), () => false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  useEffect(() => {
+    if (session) router.replace("/dashboard")
+  }, [session, router])
+
+  const signIn = async (email: string, password: string) => {
     setError("")
     setIsLoading(true)
-
     try {
-      const res = await fetch(`${API_URL}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      })
-
-      const data = await res.json()
-
-      if (!res.ok || !data.success) {
-        setError(data.message || "Invalid credentials")
-        return
-      }
-
-      // Guard against missing session data
-      if (!data.data?.session?.access_token) {
-        setError("Login failed: invalid server response")
-        return
-      }
-
-      // Use AuthProvider's login — updates state + localStorage + triggers redirect
-      login(data.data.session.access_token, data.data.session.refresh_token, data.data.hospital || null)
-    } catch {
-      setError("Unable to connect to server. Please try again.")
-    } finally {
+      await login(email, password)
+    } catch (err) {
+      setError((err as Error).message)
       setIsLoading(false)
     }
+  }
+
+  const useDemoLogin = () => {
+    setEmail("hospital@guardiansense.example")
+    setPassword("guardian-demo")
+    signIn("hospital@guardiansense.example", "guardian-demo")
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    signIn(email, password)
   }
 
   return (
@@ -55,23 +52,31 @@ export function HospitalLoginForm() {
       <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
         <div className="text-center mb-8">
           <h2 className="text-xl font-semibold text-gray-900">Medical Staff Login</h2>
-          <p className="text-gray-500 text-sm mt-2">Enter your credentials to access the medical center</p>
+          <p className="text-gray-600 text-sm mt-2">Enter your credentials to access the medical center</p>
         </div>
 
+        {ended && !error && (
+          <p role="status" className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
+            Your session has ended
+          </p>
+        )}
+
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600">
+          <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <UserIcon className="h-5 w-5 text-gray-400" />
+                <UserIcon className="h-5 w-5 text-gray-600" />
               </div>
               <input
+                id="email"
+                autoComplete="username"
                 type="email"
                 placeholder="Enter your email"
                 value={email}
@@ -83,12 +88,14 @@ export function HospitalLoginForm() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">Password</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <LockIcon className="h-5 w-5 text-gray-400" />
+                <LockIcon className="h-5 w-5 text-gray-600" />
               </div>
               <input
+                id="password"
+                autoComplete="current-password"
                 type={showPassword ? "text" : "password"}
                 placeholder="Enter your password"
                 value={password}
@@ -99,77 +106,44 @@ export function HospitalLoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute inset-y-0 right-0 pr-3 flex items-center"
               >
                 {showPassword ? (
-                  <EyeOffIcon className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                  <EyeOffIcon className="h-5 w-5 text-gray-600 hover:text-gray-600" />
                 ) : (
-                  <EyeIcon className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                  <EyeIcon className="h-5 w-5 text-gray-600 hover:text-gray-600" />
                 )}
               </button>
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <label className="flex items-center">
-              <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-teal-500 focus:ring-teal-500" />
-              <span className="ml-2 text-sm text-gray-600">Remember me</span>
-            </label>
-            <a href="#" className="text-sm text-teal-500 hover:text-teal-600 font-medium">
-              Forgot password?
-            </a>
-          </div>
-
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 px-4 bg-gradient-to-r from-teal-500 to-teal-600 text-white font-medium rounded-lg hover:from-teal-600 hover:to-teal-700 transition-all shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 px-4 bg-gradient-to-r from-teal-700 to-teal-800 text-white font-medium rounded-lg hover:from-teal-800 hover:to-teal-900 transition-all shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? "Signing In..." : "Sign In"}
           </button>
+          {DEMO && (
+            <button
+              type="button"
+              onClick={useDemoLogin}
+              disabled={isLoading}
+              className="w-full py-3 px-4 border border-teal-700 text-teal-800 font-medium rounded-lg hover:bg-teal-50 disabled:opacity-50"
+            >
+              Use the demo login
+            </button>
+          )}
         </form>
 
-        <div className="mt-6 pt-6 border-t border-gray-100">
-          <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-            <UsersIcon className="h-4 w-4" />
-            <span>First time user?</span>
-            <a href="/register" className="text-teal-500 hover:text-teal-600 font-medium">
-              Request access
-            </a>
-          </div>
-        </div>
-
-        <div className="mt-6 p-4 bg-teal-50 rounded-xl border border-teal-100">
-          <div className="flex items-start gap-3">
-            <ShieldCheckIcon className="h-5 w-5 text-teal-500 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-teal-700">HIPAA Compliant Access</p>
-              <p className="text-xs text-teal-600 mt-1">All access attempts are logged for security and compliance.</p>
-            </div>
-          </div>
-        </div>
+        <p className="mt-6 border-t border-gray-100 pt-6 text-center text-sm text-gray-600">
+          First time user?{" "}
+          <Link href="/register" className="text-teal-700 underline hover:text-teal-900 font-medium">
+            Request access
+          </Link>
+        </p>
       </div>
-
-      <p className="text-center text-sm text-gray-400 mt-6">For authorized medical personnel only • HIPAA compliant</p>
     </div>
-  )
-}
-
-function UsersIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
   )
 }

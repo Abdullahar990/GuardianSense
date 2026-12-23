@@ -13,11 +13,11 @@ interface IncidentRowProps {
 
 export function IncidentRow({ title, location, timeAgo, onAction, actionLabel, isActionLoading }: IncidentRowProps) {
   return (
-    <div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-xl hover:shadow-sm transition-shadow">
+    <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:shadow-sm transition-shadow">
       <div className="flex items-center gap-4">
         <div>
-          <h3 className="font-semibold text-gray-900">{title}</h3>
-          <div className="flex items-center gap-4 mt-1 text-sm text-gray-500">
+          <h2 className="font-semibold text-gray-900">{title}</h2>
+          <div className="flex flex-wrap items-center gap-4 mt-1 text-sm text-gray-600">
             <span className="flex items-center gap-1">
               <MapPinIcon className="w-3.5 h-3.5" />
               {location}

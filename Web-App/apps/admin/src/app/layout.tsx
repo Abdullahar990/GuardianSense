@@ -1,30 +1,25 @@
-import type React from "react"
-import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
-import { Providers } from "./providers"
-import "./globals.css"
-
-const _inter = Inter({ subsets: ["latin"] })
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { DemoBanner } from "../../components/shared/demo";
 
 export const metadata: Metadata = {
-  title: "GuardianSense - Admin Portal",
-  description: "Comprehensive hospital and police station management system - Administrator Login",
-}
+  metadataBase: new URL("https://abdullah-guardiansense-admin.vercel.app"),
+  title: "GuardianSense Admin Portal: demo",
+  description: "Demo of the GuardianSense admin portal: manage made-up hospital and police station accounts and view sample incidents. Not connected to real emergency services.",
+  openGraph: { title: "GuardianSense Admin Portal: demo", description: "Demo of the GuardianSense admin portal: manage made-up hospital and police station accounts and view sample incidents. Not connected to real emergency services.", images: ["/og.png"] },
+};
 
 export const viewport: Viewport = {
-  themeColor: "#7c3aed",
-}
+  themeColor: "#6d28d9",
+};
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body className="font-sans antialiased">
-        <Providers>{children}</Providers>
+        <DemoBanner />
+        {children}
       </body>
     </html>
-  )
+  );
 }

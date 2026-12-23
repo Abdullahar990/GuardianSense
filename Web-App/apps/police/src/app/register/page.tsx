@@ -1,10 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL
+import { api, DEMO } from "@/lib/api"
 
 interface FormData {
   station_name: string
@@ -17,7 +16,6 @@ interface FormData {
 }
 
 export default function PoliceRegistrationPage() {
-  const router = useRouter()
   const [agreed, setAgreed] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
@@ -39,20 +37,10 @@ export default function PoliceRegistrationPage() {
     if (success) setSuccess("")
   }
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
     setError("")
     setSuccess("")
-
-    // Client-side validation
-    if (!form.station_name || !form.address || !form.city || !form.phone || !form.email || !form.password) {
-      setError("All fields marked with * are required.")
-      return
-    }
-
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters.")
-      return
-    }
 
     if (form.password !== form.confirm_password) {
       setError("Passwords do not match.")
@@ -60,61 +48,11 @@ export default function PoliceRegistrationPage() {
     }
 
     setIsLoading(true)
-
     try {
-      // Step 1: Create the police station record
-      const stationRes = await fetch(`${API_URL}/api/police`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          station_name: form.station_name,
-          address: form.address,
-          city: form.city,
-          phone: form.phone,
-          email: form.email,
-          password: form.password, // Ignored by backend DB insertion, but safe to pass
-        }),
-      })
-
-      const stationData = await stationRes.json()
-
-      if (!stationRes.ok || !stationData.success) {
-        setError(stationData.message || "Failed to register police station.")
-        return
-      }
-
-      // Step 2: Create auth account with the same email & password
-      const authRes = await fetch(`${API_URL}/api/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: form.email,
-          password: form.password,
-        }),
-      })
-
-      const authData = await authRes.json()
-
-      if (!authRes.ok || !authData.success) {
-        // Rollback: delete the station record since auth failed
-        try {
-          await fetch(`${API_URL}/api/police/${stationData.data.station_id}`, {
-            method: "DELETE",
-          })
-        } catch {
-          // Rollback failed — log but don't mask the original error
-          console.error("Failed to rollback police station record after auth failure")
-        }
-        setError(authData.message || "Registration failed. Please try again.")
-        return
-      }
-
-      setSuccess("Police Station registered successfully! Redirecting to login...")
-      setTimeout(() => {
-        router.push("/login")
-      }, 2000)
-    } catch {
-      setError("Unable to connect to server. Please try again.")
+      await api("/api/police", "POST", { ...form, confirm_password: undefined })
+      setSuccess("Registration received. It waits for admin approval.")
+    } catch (err) {
+      setError((err as Error).message)
     } finally {
       setIsLoading(false)
     }
@@ -133,37 +71,40 @@ export default function PoliceRegistrationPage() {
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center">
-            {/* Reusing HeartIcon, ideally should be a Shield icon */}
+          <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center">
             <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
           </div>
           <div>
             <h1 className="text-xl font-bold text-blue-600">GuardianSense</h1>
-            <p className="text-sm text-gray-500">Police Department Portal</p>
+            <p className="text-sm text-gray-600">Police Department Portal</p>
           </div>
         </div>
 
         <h2 className="text-2xl font-bold text-gray-900 mt-6 mb-1">Station Registration</h2>
-        <p className="text-gray-500 mb-8">
-          Complete the form below to register your police station with GuardianSense network
+        <p className="text-gray-600 mb-8">
+          Complete the form below to register your police station with GuardianSense
         </p>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
+          <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
             {error}
           </div>
         )}
 
         {/* Success Message */}
         {success && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl text-sm text-green-600">
+          <div role="status" className="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl text-sm text-green-800">
             {success}
           </div>
         )}
 
+        {DEMO && <p className="mb-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Registration is off in this demo.</p>}
+
+        <form onSubmit={handleSubmit}>
+        <fieldset disabled={DEMO} className="disabled:opacity-60">
         {/* Registration Form */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-8">
           {/* Station Information */}
@@ -178,9 +119,8 @@ export default function PoliceRegistrationPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs text-gray-500 mb-1">Station Name *</label>
-                <input
-                  type="text"
+                <label htmlFor="station_name" className="block text-xs text-gray-600 mb-1">Station Name *</label>
+                <input required type="text"
                   className="w-full px-3 py-2 border rounded-md"
                   id="station_name"
                   placeholder="Enter station name"
@@ -203,9 +143,8 @@ export default function PoliceRegistrationPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Email Address *</label>
-                <input
-                  type="email"
+                <label htmlFor="email" className="block text-xs text-gray-600 mb-1">Email Address *</label>
+                <input required type="email"
                   className="w-full px-3 py-2 border rounded-md"
                   id="email"
                   placeholder="contact@police.com"
@@ -214,9 +153,8 @@ export default function PoliceRegistrationPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Phone Number *</label>
-                <input
-                  type="text"
+                <label htmlFor="phone" className="block text-xs text-gray-600 mb-1">Phone Number *</label>
+                <input required type="text"
                   className="w-full px-3 py-2 border rounded-md"
                   id="phone"
                   placeholder="+1 (555) 123-4567"
@@ -231,7 +169,7 @@ export default function PoliceRegistrationPage() {
           <section>
             <div className="flex items-center gap-2 mb-4">
               <div className="w-8 h-8 bg-red-50 rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-red-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
@@ -240,9 +178,8 @@ export default function PoliceRegistrationPage() {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Street Address *</label>
-                <input
-                  type="text"
+                <label htmlFor="address" className="block text-xs text-gray-600 mb-1">Street Address *</label>
+                <input required type="text"
                   className="w-full px-3 py-2 border rounded-md"
                   id="address"
                   placeholder="1234 Precinct Ave"
@@ -251,9 +188,8 @@ export default function PoliceRegistrationPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">City *</label>
-                <input
-                  type="text"
+                <label htmlFor="city" className="block text-xs text-gray-600 mb-1">City *</label>
+                <input required type="text"
                   className="w-full px-3 py-2 border rounded-md"
                   id="city"
                   placeholder="New York"
@@ -276,20 +212,18 @@ export default function PoliceRegistrationPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Password *</label>
-                <input
-                  className="w-full px-3 py-2 border rounded-md"
+                <label htmlFor="password" className="block text-xs text-gray-600 mb-1">Password *</label>
+                <input required minLength={8} className="w-full px-3 py-2 border rounded-md"
                   id="password"
                   type="password"
-                  placeholder="Min 6 characters"
+                  placeholder="Min 8 characters"
                   value={form.password}
                   onChange={handleChange("password")}
                 />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Confirm Password *</label>
-                <input
-                  className="w-full px-3 py-2 border rounded-md"
+                <label htmlFor="confirm_password" className="block text-xs text-gray-600 mb-1">Confirm Password *</label>
+                <input required minLength={8} className="w-full px-3 py-2 border rounded-md"
                   id="confirm_password"
                   type="password"
                   placeholder="Re-enter password"
@@ -312,11 +246,7 @@ export default function PoliceRegistrationPage() {
               className="mt-1"
             />
             <label htmlFor="terms" className="text-sm text-gray-600">
-              I certify that all information provided is accurate and I have the authority to register this station. I
-              agree to the{" "}
-              <Link href="#" className="text-blue-600 hover:underline">
-                GuardianSense Terms of Service
-              </Link>
+              I confirm that the information above is correct.
             </label>
           </div>
 
@@ -326,13 +256,15 @@ export default function PoliceRegistrationPage() {
             </Link>
             <button
               disabled={!agreed || isLoading}
-              onClick={handleSubmit}
-              className="flex-1 py-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-md disabled:opacity-50"
+              type="submit"
+              className="flex-1 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-md disabled:opacity-50"
             >
               {isLoading ? "Submitting..." : "Submit Registration"}
             </button>
           </div>
         </div>
+        </fieldset>
+        </form>
       </div>
     </div>
   )

@@ -1,20 +1,20 @@
 "use client"
 
-import { useState } from "react"
-import { SearchIcon } from "../shared/icons"
-import { useAuth } from "../auth/auth-provider"
-import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+import { dispatchTo, type Station } from "@/lib/api"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL
-
-export function Header() {
-  const { station, token } = useAuth()
-  const router = useRouter()
+export function Header({ station, menuOpen, onMenu }: { station: Station; menuOpen: boolean; onMenu: () => void }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [incidentId, setIncidentId] = useState("")
   const [isDispatching, setIsDispatching] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  // showModal() gives focus trapping and Escape for free.
+  useEffect(() => {
+    if (isModalOpen) dialog.current?.showModal()
+  }, [isModalOpen])
 
   const handleDispatch = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -25,40 +25,12 @@ export function Header() {
     setIsDispatching(true)
 
     try {
-      if (!station?.station_id) {
-        setError("Station session not found. Please log in again.")
-        return
-      }
-
-      const res = await fetch(`${API_URL}/api/police/dispatch`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          incident_id: Number(incidentId),
-          station_id: station.station_id,
-        }),
-      })
-
-      if (res.status === 401) { router.push("/login"); return }
-
-      const data = await res.json()
-
-      if (data.success) {
-        setSuccess("Unit dispatched successfully!")
-        setIncidentId("")
-        setTimeout(() => {
-          setIsModalOpen(false)
-          setSuccess("")
-          window.location.reload()
-        }, 1500)
-      } else {
-        setError(data.message || "Failed to dispatch unit")
-      }
-    } catch {
-      setError("Network error occurred while dispatching")
+      await dispatchTo(Number(incidentId), station.station_id)
+      setSuccess("Incident assigned to your station.")
+      setIncidentId("")
+      setTimeout(() => window.location.reload(), 1500)
+    } catch (err) {
+      setError((err as Error).message)
     } finally {
       setIsDispatching(false)
     }
@@ -66,36 +38,34 @@ export function Header() {
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6">
-        {/* Search */}
-        <div className="flex items-center gap-3 flex-1 max-w-xl">
-          <div className="relative flex-1">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search incidents, dispatches..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-3">
+      <header className="border-b border-gray-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
           <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+            onClick={onMenu}
+            aria-label="Open menu"
+            aria-expanded={menuOpen}
+            aria-controls="sidebar"
+            className="rounded-lg p-2 text-gray-700 hover:bg-gray-100 lg:invisible"
           >
-            <span className="text-lg">+</span>
-            Manual Dispatch
+            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
           </button>
-
-          {/* Profile */}
-          <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
-            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-              {station?.station_name?.charAt(0) || "P"}
-            </div>
-            <div className="text-sm font-medium text-gray-700">
-              {station?.station_name || "Police Station"}
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex shrink-0 items-center gap-2 rounded-full bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-600"
+            >
+              <span aria-hidden="true" className="text-lg leading-none">+</span>
+              Manual Dispatch
+            </button>
+            <div className="flex min-w-0 items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-2 py-2 sm:px-4">
+              <div aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-blue-700 text-xs font-medium text-white">
+                {station.station_name.charAt(0)}
+              </div>
+              <span className="sr-only max-w-[200px] truncate text-sm font-medium text-gray-700 sm:not-sr-only">
+                {station.station_name}
+              </span>
             </div>
           </div>
         </div>
@@ -103,14 +73,19 @@ export function Header() {
 
       {/* Manual Dispatch Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-gray-100">
+        <dialog
+          ref={dialog}
+          onClose={() => { setIsModalOpen(false); setError(""); setSuccess("") }}
+          aria-labelledby="dispatch-title"
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-gray-100 bg-white p-0 shadow-2xl backdrop:bg-black/50"
+        >
             {/* Modal Header */}
             <div className="flex justify-between items-center p-5 border-b border-gray-100">
-              <h2 className="text-xl font-bold text-gray-900">Manual Dispatch</h2>
-              <button
-                onClick={() => { setIsModalOpen(false); setError(""); setSuccess(""); }}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
+              <h2 id="dispatch-title" className="text-xl font-bold text-gray-900">Manual Dispatch</h2>
+              <button 
+                onClick={() => dialog.current?.close()}
+                className="text-gray-600 hover:text-gray-600 transition-colors"
+                aria-label="Close modal"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -120,27 +95,29 @@ export function Header() {
 
             {/* Modal Body */}
             <div className="p-6">
-              <p className="text-gray-500 text-sm mb-6">
-                Enter the Incident ID to manually dispatch a police unit from your station to the emergency location.
+              <p className="text-gray-600 text-sm mb-6">
+                Enter an incident ID to assign that incident to your station.
               </p>
 
               <form onSubmit={handleDispatch} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Incident ID <span className="text-red-500">*</span>
+                  <label htmlFor="incident-id" className="block text-sm font-medium text-gray-700 mb-1">
+                    Incident ID <span className="text-red-700">*</span>
                   </label>
                   <input
+                    id="incident-id"
                     type="number"
+                    min="1"
                     required
                     value={incidentId}
                     onChange={(e) => setIncidentId(e.target.value)}
-                    placeholder="e.g. 8"
+                    placeholder="e.g. 101"
                     className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
                   />
                 </div>
 
                 {error && (
-                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm font-medium border border-red-100 flex items-start gap-2">
+                  <div role="alert" className="p-3 bg-red-50 text-red-700 rounded-lg text-sm font-medium border border-red-100 flex items-start gap-2">
                     <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -149,7 +126,7 @@ export function Header() {
                 )}
 
                 {success && (
-                  <div className="p-3 bg-green-50 text-green-600 rounded-lg text-sm font-medium border border-green-100 flex items-start gap-2">
+                  <div role="status" className="p-3 bg-blue-50 text-blue-600 rounded-lg text-sm font-medium border border-blue-100 flex items-start gap-2">
                     <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -160,7 +137,7 @@ export function Header() {
                 <div className="flex justify-end gap-3 pt-4">
                   <button
                     type="button"
-                    onClick={() => { setIsModalOpen(false); setError(""); setSuccess(""); }}
+                    onClick={() => dialog.current?.close()}
                     className="px-5 py-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors font-medium"
                   >
                     Cancel
@@ -168,19 +145,19 @@ export function Header() {
                   <button
                     type="submit"
                     disabled={isDispatching || !incidentId}
-                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center min-w-[120px] shadow-sm"
+                    aria-label="Dispatch"
+                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center min-w-[120px] shadow-sm"
                   >
                     {isDispatching ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
-                      "Dispatch Unit"
+                      "Dispatch"
                     )}
                   </button>
                 </div>
               </form>
             </div>
-          </div>
-        </div>
+        </dialog>
       )}
     </>
   )

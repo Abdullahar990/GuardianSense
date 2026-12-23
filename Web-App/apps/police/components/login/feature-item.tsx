@@ -14,7 +14,7 @@ export function FeatureItem({ icon, title, description }: FeatureItemProps) {
       </div>
       <div>
         <h3 className="font-semibold text-gray-900 text-sm">{title}</h3>
-        <p className="text-gray-500 text-sm mt-1">{description}</p>
+        <p className="text-gray-600 text-sm mt-1">{description}</p>
       </div>
     </div>
   )
