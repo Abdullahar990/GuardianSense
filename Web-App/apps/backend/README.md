@@ -18,7 +18,7 @@ On Vercel, `server.js` exports the app (`vercel.json` selects the Express preset
 | `SUPABASE_URL` | yes | Project URL |
 | `SUPABASE_KEY` | yes | Service-role/secret key; browser keys have no access to the tables |
 | `SUPABASE_SCHEMA` | no | Database schema, default `public` |
-| `JWT_SECRET` | yes | Signs login tokens, at least 32 characters |
+| `JWT_SECRET` | yes | Signs login tokens: at least 32 random characters (`openssl rand -hex 32`), placeholders are refused |
 | `DEMO_MODE` | no | `true` switches demo mode on |
 | `PORT` | no | Default 5001 |
 | `FRONTEND_URL`, `ADMIN_FRONTEND_URL`, `POLICE_FRONTEND_URL` | no | Allowed origins (hospital, admin, police); default localhost |
@@ -31,6 +31,8 @@ On Vercel, `server.js` exports the app (`vercel.json` selects the Express preset
 | `hospital` | `POST /api/auth/login` | `/api/hospitals`: its own record and dispatches, active incidents; change its password |
 | `police` | `POST /api/auth/login` | `/api/police`: the same for its own station |
 | `admin` | `POST /api/admin/login` | `/api/admin`, all of `/api/hospitals` and `/api/police` including list, status and delete |
+
+Both logins allow 10 failed attempts per IP and email in 15 minutes (counted per server instance), then answer 429.
 
 Send the token as `Authorization: Bearer <token>`.
 

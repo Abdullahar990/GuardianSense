@@ -16,7 +16,7 @@ db.reset = () => {
     admins: [{ admin_id: 1, name: 'Admin', email: 'admin@x.example', phone: '1', password_hash }],
     hospitals: [hospital(account(1, 'h1@x.example')), hospital(account(2, 'h2@x.example')), hospital(account(3, 'h3@x.example', false))],
     police_stations: [station(account(1, 'p1@x.example')), station(account(2, 'p2@x.example')), station(account(3, 'p3@x.example', false))],
-    incidents: [{ incident_id: 1, is_active: true, resolved_at: null }, { incident_id: 2, is_active: true, resolved_at: null }],
+    incidents: [{ incident_id: 1, is_active: true, resolved_at: null, incident_dispatch: [] }, { incident_id: 2, is_active: true, resolved_at: null, incident_dispatch: [] }],
     incident_dispatch: [
       { dispatch_id: 1, incident_id: 1, responder_type: 'Hospital', hospital_id: 1, station_id: null, dispatch_status: 'En Route' },
       { dispatch_id: 2, incident_id: 1, responder_type: 'Police', hospital_id: null, station_id: 1, dispatch_status: 'En Route' },

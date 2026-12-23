@@ -12,4 +12,13 @@ const sendError = (res, err) => {
   res.status(500).json({ success: false, message: 'Internal server error' });
 };
 
-module.exports = { httpError, sendError };
+// Express 4 ignores rejected promises, which would end the process: every async handler goes through this.
+const wrap = (fn) => async (req, res, next) => {
+  try {
+    await fn(req, res, next);
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { httpError, sendError, wrap };

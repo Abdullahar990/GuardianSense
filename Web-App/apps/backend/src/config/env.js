@@ -16,6 +16,10 @@ if (missing.length > 0) {
 if (process.env.JWT_SECRET.length < 32) {
   throw new Error('[Config] JWT_SECRET must be at least 32 characters');
 }
+// The old public fallback, text copied from an example, or one repeated character.
+if (/guardiansense-admin-secret|change[-_ ]?(me|in)|replace[-_ ]|your[-_ ]|placeholder|^(.)\2*$/i.test(process.env.JWT_SECRET)) {
+  throw new Error('[Config] JWT_SECRET is a public or placeholder value; generate a random one');
+}
 
 module.exports = {
   port:            process.env.PORT || 5001,

@@ -2,12 +2,12 @@ const express = require('express');
 const router = express.Router();
 const controller = require('./admin.controller');
 const validator = require('./admin.validator');
-const { requireRole } = require('../../middleware/auth');
+const { requireRole, loginLimit } = require('../../middleware/auth');
 
 // ─── Public Routes ────────────────────────────────────────────────────────────
 
 // POST /api/admin/login
-router.post('/login', validator.validateLogin, controller.login);
+router.post('/login', validator.validateLogin, loginLimit, controller.login);
 
 // ─── Protected Routes (require admin JWT) ─────────────────────────────────────
 
@@ -37,6 +37,6 @@ router.get('/users', controller.getAllUsers);
 router.get('/reports', validator.validateReportFilters, controller.getReportData);
 
 // Activity Log
-router.get('/activity-log', controller.getActivityLog);
+router.get('/activity-log', validator.validateActivityLog, controller.getActivityLog);
 
 module.exports = router;

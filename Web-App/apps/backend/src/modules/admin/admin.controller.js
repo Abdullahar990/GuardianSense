@@ -1,232 +1,180 @@
 const service = require('./admin.service');
-const { sendError } = require('../../middleware/errors');
+const { wrap } = require('../../middleware/errors');
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
-const login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const result = await service.loginAdmin(email, password);
+const login = wrap(async (req, res) => {
+  const { email, password } = req.body;
+  const result = await service.loginAdmin(email, password);
 
-    if (!result.success) {
-      return res.status(result.status).json({
-        success: false,
-        message: result.message,
-      });
-    }
-
-    res.json({
-      success: true,
-      message: 'Login successful',
-      data: result.data,
+  if (!result.success) {
+    return res.status(result.status).json({
+      success: false,
+      message: result.message,
     });
-  } catch (err) {
-    sendError(res, err);
   }
-};
+
+  res.json({
+    success: true,
+    message: 'Login successful',
+    data: result.data,
+  });
+});
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
-const getDashboardStats = async (req, res) => {
-  try {
-    const stats = await service.getDashboardStats();
-    res.json({
-      success: true,
-      message: 'Dashboard stats retrieved',
-      data: stats,
-    });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+const getDashboardStats = wrap(async (req, res) => {
+  const stats = await service.getDashboardStats();
+  res.json({
+    success: true,
+    message: 'Dashboard stats retrieved',
+    data: stats,
+  });
+});
 
 // ─── Hospitals ────────────────────────────────────────────────────────────────
 
-const getAllHospitals = async (req, res) => {
-  try {
-    const hospitals = await service.getAllHospitals();
-    res.json({
-      success: true,
-      message: 'Hospitals retrieved',
-      data: hospitals,
-    });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+const getAllHospitals = wrap(async (req, res) => {
+  const hospitals = await service.getAllHospitals();
+  res.json({
+    success: true,
+    message: 'Hospitals retrieved',
+    data: hospitals,
+  });
+});
 
-const getHospitalById = async (req, res) => {
-  try {
-    const result = await service.getHospitalById(parseInt(req.params.id));
-    if (!result.success) {
-      return res.status(result.status).json({
-        success: false,
-        message: result.message,
-      });
-    }
-    res.json({
-      success: true,
-      message: 'Hospital retrieved',
-      data: result.data,
+const getHospitalById = wrap(async (req, res) => {
+  const result = await service.getHospitalById(parseInt(req.params.id));
+  if (!result.success) {
+    return res.status(result.status).json({
+      success: false,
+      message: result.message,
     });
-  } catch (err) {
-    sendError(res, err);
   }
-};
+  res.json({
+    success: true,
+    message: 'Hospital retrieved',
+    data: result.data,
+  });
+});
 
-const toggleHospitalStatus = async (req, res) => {
-  try {
-    const result = await service.toggleHospitalStatus(parseInt(req.params.id));
-    if (!result.success) {
-      return res.status(result.status).json({
-        success: false,
-        message: result.message,
-      });
-    }
-    res.json({
-      success: true,
-      message: `Hospital ${result.data.is_active ? 'activated' : 'deactivated'} successfully`,
-      data: result.data,
+const toggleHospitalStatus = wrap(async (req, res) => {
+  const result = await service.toggleHospitalStatus(parseInt(req.params.id));
+  if (!result.success) {
+    return res.status(result.status).json({
+      success: false,
+      message: result.message,
     });
-  } catch (err) {
-    sendError(res, err);
   }
-};
+  res.json({
+    success: true,
+    message: `Hospital ${result.data.is_active ? 'activated' : 'deactivated'} successfully`,
+    data: result.data,
+  });
+});
 
 // ─── Police Stations ──────────────────────────────────────────────────────────
 
-const getAllPoliceStations = async (req, res) => {
-  try {
-    const stations = await service.getAllPoliceStations();
-    res.json({
-      success: true,
-      message: 'Police stations retrieved',
-      data: stations,
-    });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+const getAllPoliceStations = wrap(async (req, res) => {
+  const stations = await service.getAllPoliceStations();
+  res.json({
+    success: true,
+    message: 'Police stations retrieved',
+    data: stations,
+  });
+});
 
-const getPoliceStationById = async (req, res) => {
-  try {
-    const result = await service.getPoliceStationById(parseInt(req.params.id));
-    if (!result.success) {
-      return res.status(result.status).json({
-        success: false,
-        message: result.message,
-      });
-    }
-    res.json({
-      success: true,
-      message: 'Police station retrieved',
-      data: result.data,
+const getPoliceStationById = wrap(async (req, res) => {
+  const result = await service.getPoliceStationById(parseInt(req.params.id));
+  if (!result.success) {
+    return res.status(result.status).json({
+      success: false,
+      message: result.message,
     });
-  } catch (err) {
-    sendError(res, err);
   }
-};
+  res.json({
+    success: true,
+    message: 'Police station retrieved',
+    data: result.data,
+  });
+});
 
-const togglePoliceStationStatus = async (req, res) => {
-  try {
-    const result = await service.togglePoliceStationStatus(parseInt(req.params.id));
-    if (!result.success) {
-      return res.status(result.status).json({
-        success: false,
-        message: result.message,
-      });
-    }
-    res.json({
-      success: true,
-      message: `Police station ${result.data.is_active ? 'activated' : 'deactivated'} successfully`,
-      data: result.data,
+const togglePoliceStationStatus = wrap(async (req, res) => {
+  const result = await service.togglePoliceStationStatus(parseInt(req.params.id));
+  if (!result.success) {
+    return res.status(result.status).json({
+      success: false,
+      message: result.message,
     });
-  } catch (err) {
-    sendError(res, err);
   }
-};
+  res.json({
+    success: true,
+    message: `Police station ${result.data.is_active ? 'activated' : 'deactivated'} successfully`,
+    data: result.data,
+  });
+});
 
 // ─── Incidents ────────────────────────────────────────────────────────────────
 
-const getAllIncidents = async (req, res) => {
-  try {
-    const { status, from_date, to_date } = req.query;
-    const incidents = await service.getAllIncidents({ status, from_date, to_date });
-    res.json({
-      success: true,
-      message: 'Incidents retrieved',
-      data: incidents,
-    });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+const getAllIncidents = wrap(async (req, res) => {
+  const { status, from_date, to_date } = req.query;
+  const incidents = await service.getAllIncidents({ status, from_date, to_date });
+  res.json({
+    success: true,
+    message: 'Incidents retrieved',
+    data: incidents,
+  });
+});
 
-const getIncidentById = async (req, res) => {
-  try {
-    const result = await service.getIncidentById(parseInt(req.params.id));
-    if (!result.success) {
-      return res.status(result.status).json({
-        success: false,
-        message: result.message,
-      });
-    }
-    res.json({
-      success: true,
-      message: 'Incident retrieved',
-      data: result.data,
+const getIncidentById = wrap(async (req, res) => {
+  const result = await service.getIncidentById(parseInt(req.params.id));
+  if (!result.success) {
+    return res.status(result.status).json({
+      success: false,
+      message: result.message,
     });
-  } catch (err) {
-    sendError(res, err);
   }
-};
+  res.json({
+    success: true,
+    message: 'Incident retrieved',
+    data: result.data,
+  });
+});
 
 // ─── Users ────────────────────────────────────────────────────────────────────
 
-const getAllUsers = async (req, res) => {
-  try {
-    const users = await service.getAllUsers();
-    res.json({
-      success: true,
-      message: 'Users retrieved',
-      data: users,
-    });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+const getAllUsers = wrap(async (req, res) => {
+  const users = await service.getAllUsers();
+  res.json({
+    success: true,
+    message: 'Users retrieved',
+    data: users,
+  });
+});
 
 // ─── Reports ──────────────────────────────────────────────────────────────────
 
-const getReportData = async (req, res) => {
-  try {
-    const { from_date, to_date, department } = req.query;
-    const report = await service.getReportData({ from_date, to_date, department });
-    res.json({
-      success: true,
-      message: 'Report data retrieved',
-      data: report,
-    });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+const getReportData = wrap(async (req, res) => {
+  const { from_date, to_date, department } = req.query;
+  const report = await service.getReportData({ from_date, to_date, department });
+  res.json({
+    success: true,
+    message: 'Report data retrieved',
+    data: report,
+  });
+});
 
 // ─── Activity Log ─────────────────────────────────────────────────────────────
 
-const getActivityLog = async (req, res) => {
-  try {
-    const limit = parseInt(req.query.limit) || 50;
-    const activities = await service.getActivityLog(limit);
-    res.json({
-      success: true,
-      message: 'Activity log retrieved',
-      data: activities,
-    });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+const getActivityLog = wrap(async (req, res) => {
+  const limit = parseInt(req.query.limit) || 50;
+  const activities = await service.getActivityLog(limit);
+  res.json({
+    success: true,
+    message: 'Activity log retrieved',
+    data: activities,
+  });
+});
 
 module.exports = {
   login,

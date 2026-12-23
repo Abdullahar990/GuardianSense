@@ -1,46 +1,50 @@
 const { body, param, validationResult } = require('express-validator');
 
+const MAX_INT = 2147483647; // Postgres integer
+
 const validateCreateStation = [
   body('station_name')
+    .isString().withMessage('station_name must be a string').bail()
     .trim()
-    .notEmpty().withMessage('station_name is required')
-    .isString().withMessage('station_name must be a string'),
+    .notEmpty().withMessage('station_name is required'),
   body('address')
+    .isString().withMessage('address must be a string').bail()
     .trim()
-    .notEmpty().withMessage('address is required')
-    .isString().withMessage('address must be a string'),
+    .notEmpty().withMessage('address is required'),
   body('city')
+    .isString().withMessage('city must be a string').bail()
     .trim()
-    .notEmpty().withMessage('city is required')
-    .isString().withMessage('city must be a string'),
+    .notEmpty().withMessage('city is required'),
   body('phone')
+    .isString().withMessage('phone must be a string').bail()
     .trim()
     .notEmpty().withMessage('phone is required')
     .matches(/^\+?[1-9]\d{1,14}$/).withMessage('phone must be a valid phone number format'),
   body('email')
+    .isString().withMessage('email must be a string').bail()
     .trim()
     .notEmpty().withMessage('email is required')
     .isEmail().withMessage('email must be a valid email address'),
   body('password')
-    .isString().withMessage('password is required')
+    .isString().withMessage('password is required').bail()
     .isLength({ min: 8 }).withMessage('password must be at least 8 characters'),
 ];
 
 const validateUpdateStation = [
-  body('station_name').optional().trim().notEmpty().withMessage('station_name is not valid'),
-  body('address').optional().trim().notEmpty().withMessage('address is not valid'),
-  body('city').optional().trim().notEmpty().withMessage('city is not valid'),
-  body('phone').optional().trim().matches(/^\+?[1-9]\d{1,14}$/).withMessage('phone must be a valid phone number format'),
-  body('email').optional().trim().isEmail().withMessage('email must be a valid email address'),
+  body('station_name').optional().isString().withMessage('station_name must be a string').bail().trim().notEmpty().withMessage('station_name is not valid'),
+  body('address').optional().isString().withMessage('address must be a string').bail().trim().notEmpty().withMessage('address is not valid'),
+  body('city').optional().isString().withMessage('city must be a string').bail().trim().notEmpty().withMessage('city is not valid'),
+  body('phone').optional().isString().withMessage('phone must be a string').bail().trim().matches(/^\+?[1-9]\d{1,14}$/).withMessage('phone must be a valid phone number format'),
+  body('email').optional().isString().withMessage('email must be a string').bail().trim().isEmail().withMessage('email must be a valid email address'),
 ];
 
 const validateDispatch = [
   body('incident_id')
     .notEmpty().withMessage('incident_id is required')
-    .isInt({ min: 1 }).withMessage('incident_id must be a positive integer'),
+    .isInt({ min: 1, max: MAX_INT }).withMessage('incident_id must be a positive integer'),
   body('station_id')
     .notEmpty().withMessage('station_id is required')
-    .isInt({ min: 1 }).withMessage('station_id must be a positive integer'),
+    .isInt({ min: 1, max: MAX_INT }).withMessage('station_id must be a positive integer'),
 ];
 
 const validateStatusUpdate = [
@@ -51,22 +55,22 @@ const validateStatusUpdate = [
 
 const validateStationIdParam = [
   param('station_id')
-    .isInt({ min: 1 }).withMessage('station_id must be a positive integer'),
+    .isInt({ min: 1, max: MAX_INT }).withMessage('station_id must be a positive integer'),
 ];
 
 const validateStationId = [
   param('id')
-    .isInt({ min: 1 }).withMessage('id must be a positive integer'),
+    .isInt({ min: 1, max: MAX_INT }).withMessage('id must be a positive integer'),
 ];
 
 const validateIncidentIdParam = [
   param('incident_id')
-    .isInt({ min: 1 }).withMessage('incident_id must be a positive integer'),
+    .isInt({ min: 1, max: MAX_INT }).withMessage('incident_id must be a positive integer'),
 ];
 
 const validateDispatchIdParam = [
   param('dispatch_id')
-    .isInt({ min: 1 }).withMessage('dispatch_id must be a positive integer'),
+    .isInt({ min: 1, max: MAX_INT }).withMessage('dispatch_id must be a positive integer'),
 ];
 
 const handleValidationErrors = (req, res, next) => {

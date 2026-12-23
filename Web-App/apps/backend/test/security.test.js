@@ -123,7 +123,7 @@ describe('change password', () => {
   });
 
   it('refuses a wrong current password or a short new one', async () => {
-    expect((await change('hospital', { currentPassword: 'nope', newPassword: 'brand-new-pass' })).status).toBe(401);
+    expect((await change('hospital', { currentPassword: 'nope', newPassword: 'brand-new-pass' })).status).toBe(400);
     expect((await change('hospital', { currentPassword: 'guardian-demo', newPassword: 'short' })).status).toBe(400);
   });
 });

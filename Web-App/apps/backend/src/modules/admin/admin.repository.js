@@ -29,6 +29,9 @@ const getDashboardStats = async () => {
       supabase.from('incident_dispatch').select('dispatch_id', { count: 'exact', head: true }),
     ]);
 
+  const failed = [hospitals, policeStations, activeIncidents, resolvedIncidents, dispatches].find((r) => r.error);
+  if (failed) throw failed.error;
+
   return {
     active_hospitals: hospitals.count || 0,
     active_police_stations: policeStations.count || 0,

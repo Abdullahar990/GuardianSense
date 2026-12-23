@@ -4,7 +4,7 @@ const env = require('./src/config/env');
 const express = require('express');
 const cors = require('cors');
 const supabase = require('./src/config/db');
-const { sendError } = require('./src/middleware/errors');
+const { sendError, wrap } = require('./src/middleware/errors');
 const hospitalRoutes = require('./src/modules/hospital/hospital.routes');
 const authRoutes = require('./src/modules/auth/auth.routes');
 const adminRoutes = require('./src/modules/admin/admin.routes');
@@ -29,9 +29,18 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '20kb' }));
+// Vercel's proxy sets the client address; anywhere else the header could be forged.
+if (process.env.VERCEL) app.set('trust proxy', 1);
+// Every body and query field in this API is a single value. Objects and arrays stop here,
+// before a validator can call toString on them.
+const isFlat = (input) => !Array.isArray(input) && Object.values(input).every((v) => v === null || typeof v !== 'object');
+app.use((req, res, next) => {
+  if (isFlat(req.body) && isFlat(req.query)) return next();
+  res.status(400).json({ success: false, message: 'Every field must be a single value.' });
+});
 
 // Health check
-app.get('/api/health', async (req, res) => {
+app.get('/api/health', wrap(async (req, res) => {
   let database = 'down';
   try {
     const { error } = await supabase.from('hospitals').select('hospital_id').limit(1).abortSignal(AbortSignal.timeout(5000));
@@ -40,7 +49,7 @@ app.get('/api/health', async (req, res) => {
     console.error('Health check failed:', err.message);
   }
   res.json({ success: true, message: 'GuardianSense Hospital API is running', database });
-});
+}));
 
 // Routes
 app.use('/api/auth', authRoutes);
