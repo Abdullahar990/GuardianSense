@@ -144,6 +144,7 @@ a.btn { text-decoration: none; }
   .row-open .row-place { margin-left: 0; width: 100%; }
   .panel:not(.figures) .facts div { grid-template-columns: minmax(0, 1fr); gap: 0; } /* the whole line for an email address */
   .row-action { grid-column: 1 / -1; }
+  .page .queue li:not(:has(.row-action)) .status { grid-column: 1 / -1; padding: 0 10px 8px; } /* its own line, like the button in the other rows */
   .manual { width: 48px; padding: 0; }
   .manual span { display: none; }
   .filter-bar .segmented { grid-auto-columns: auto; } /* as wide as each word, so the round button fits beside it */
