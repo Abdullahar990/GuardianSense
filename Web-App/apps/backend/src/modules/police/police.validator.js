@@ -6,7 +6,8 @@ const validateCreateStation = [
   body('station_name')
     .isString().withMessage('station_name must be a string').bail()
     .trim()
-    .notEmpty().withMessage('station_name is required'),
+    .notEmpty().withMessage('station_name is required')
+    .isLength({ max: 150 }).withMessage('station_name must be at most 150 characters'),
   body('address')
     .isString().withMessage('address must be a string').bail()
     .trim()
@@ -14,7 +15,8 @@ const validateCreateStation = [
   body('city')
     .isString().withMessage('city must be a string').bail()
     .trim()
-    .notEmpty().withMessage('city is required'),
+    .notEmpty().withMessage('city is required')
+    .isLength({ max: 100 }).withMessage('city must be at most 100 characters'),
   body('phone')
     .isString().withMessage('phone must be a string').bail()
     .trim()
@@ -31,9 +33,9 @@ const validateCreateStation = [
 ];
 
 const validateUpdateStation = [
-  body('station_name').optional().isString().withMessage('station_name must be a string').bail().trim().notEmpty().withMessage('station_name is not valid'),
+  body('station_name').optional().isString().withMessage('station_name must be a string').bail().trim().notEmpty().isLength({ max: 150 }).withMessage('station_name is not valid'),
   body('address').optional().isString().withMessage('address must be a string').bail().trim().notEmpty().withMessage('address is not valid'),
-  body('city').optional().isString().withMessage('city must be a string').bail().trim().notEmpty().withMessage('city is not valid'),
+  body('city').optional().isString().withMessage('city must be a string').bail().trim().notEmpty().isLength({ max: 100 }).withMessage('city is not valid'),
   body('phone').optional().isString().withMessage('phone must be a string').bail().trim().matches(/^\+?[1-9]\d{1,14}$/).withMessage('phone must be a valid phone number format'),
   body('email').optional().isString().withMessage('email must be a string').bail().trim().isEmail().withMessage('email must be a valid email address'),
 ];
