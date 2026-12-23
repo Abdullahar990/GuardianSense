@@ -1,5 +1,8 @@
 {
-	"devDependencies": {
-		"supabase": "^2.82.0"
-	}
+  "devDependencies": {
+    "supabase": "^2.82.0"
+  },
+  "engines": {
+    "node": "26.x"
+  }
 }
