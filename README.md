@@ -10,7 +10,7 @@ A final-year team project: a phone app that detects a possible car accident from
 | [Police portal](https://abdullah-guardiansense-police.vercel.app) | `police@guardiansense.example` / `guardian-demo` |
 | [Admin portal](https://abdullah-guardiansense-admin.vercel.app) | `admin@guardiansense.example` / `guardian-demo` |
 
-![Hospital portal with active incidents](docs/hospital-portal.png)
+![Hospital portal with the incident queue](docs/hospital-portal.png)
 
 The phone app is not part of the online demo. [Case study](https://m-abdullah-ab.vercel.app/projects/guardiansense).
 
