@@ -48,11 +48,13 @@ a.btn { text-decoration: none; }
 .segmented button { min-width: 44px; white-space: nowrap; }
 .manual { padding: 0 16px; }
 
+.queue { overflow: hidden; }
 .queue, .table, .panel, .empty, .list { border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 6px 20px -14px rgb(8 20 30 / .3); }
 .queue li { display: grid; grid-template-columns: minmax(0, 1fr) 190px 160px; align-items: center; gap: 12px; padding: 8px 12px; }
 .queue li + li { border-top: 1px solid var(--line); }
 .row-open { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-width: 0; min-height: 56px; padding: 6px 10px; border-radius: var(--r-control); text-align: left; align-content: center; }
-.row-open:hover { background: var(--surface-2); }
+.queue li:has(.row-open:focus-visible) { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+@media (hover: hover) { .queue li:hover { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); } }
 .row-open strong { min-width: 2.6em; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .row-open span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .row-open .row-place { margin-left: auto; }
@@ -97,6 +99,8 @@ a.btn { text-decoration: none; }
 /* The sheet's content is solid; only its frame is glass. */
 .sheet-body { display: grid; gap: 14px; padding: 16px; border-radius: calc(var(--r-sheet) - 12px); background: var(--surface); }
 .sheet-body .alert { margin: 0; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choices .btn { padding: 0 12px; }
 .timeline li { display: grid; gap: 2px; padding: 0 0 12px 18px; border-left: 2px solid var(--line); position: relative; }
 .timeline li::before { content: ""; position: absolute; left: -6px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-2); }
 .timeline li:last-child { padding-bottom: 0; }
@@ -123,7 +127,6 @@ a.btn { text-decoration: none; }
 
 @media (min-width: 900px) {
   .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .columns:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .columns > :only-child { grid-column: 1 / -1; }
 }
 
@@ -141,10 +144,11 @@ a.btn { text-decoration: none; }
   .manual { width: 48px; padding: 0; }
   .manual span { display: none; }
   .filter-bar .segmented button { padding: 0 8px; font-size: .92rem; }
-  .login { align-content: end; }
-  .preview { top: 20px; width: calc(100% - 16px); translate: -50% 0; }
-  .preview .queue li { padding-block: 8px; }
+  .login { display: flex; flex-direction: column; align-items: center; }
+  .preview { position: static; width: 100%; translate: none; }
+  .preview .queue li { grid-template-columns: minmax(0, 1fr) auto; height: 64px; padding-block: 0; }
   .preview .row-action, .preview .row-place { display: none; }
+  .login-card { position: relative; margin-top: -64px; }
   .table, .table tbody { display: block; }
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .table tr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 10px 12px; }
@@ -154,6 +158,12 @@ a.btn { text-decoration: none; }
 @media (max-width: 379px) { .manual { width: 100%; } .manual span { display: inline; } .brand { padding: 0 8px; } }
 
 /* Admin */
+.figures { grid-column: 1 / -1; }
+.figures .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.figures .facts div { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; }
+.figures dd { font-size: 1.6rem; line-height: 1.2; }
+.figures dd small { display: block; font-size: .85rem; font-weight: 400; color: var(--ink-2); }
+@media (min-width: 900px) { .figures .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .attention { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
 .attention + .attention { border-top: 1px solid var(--line); }
 .attention .status { margin-left: auto; }

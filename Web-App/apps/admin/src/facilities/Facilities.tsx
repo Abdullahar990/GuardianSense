@@ -77,20 +77,25 @@ function Content({ initial }: { initial: Type }) {
                 <Sheet title={`${verb} ${chosen.name}?`} onClose={() => closeSheet("facility")}>
                   <p>{chosen.active ? "They will not be able to sign in or respond until activated again." : "They will be able to sign in and respond to incidents."}</p>
                   <Alert>{action.error}</Alert>
-                  <button
-                    type="button"
-                    className="btn btn-primary wide"
-                    disabled={action.busy !== null}
-                    onClick={() =>
-                      action.run(chosen.id, async () => {
-                        await chosen.toggle()
-                        toast(`${verb}d ${chosen.name}`)
-                        closeSheet("facility")
-                      })
-                    }
-                  >
-                    {verb}
-                  </button>
+                  <div className="choices">
+                    <button type="button" className="btn btn-plain" data-focus onClick={() => closeSheet("facility")}>
+                      {chosen.active ? "Keep active" : "Cancel"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={action.busy !== null}
+                      onClick={() =>
+                        action.run(chosen.id, async () => {
+                          await chosen.toggle()
+                          toast(`${verb}d ${chosen.name}`)
+                          closeSheet("facility")
+                        })
+                      }
+                    >
+                      {verb}
+                    </button>
+                  </div>
                 </Sheet>
               )}
             </>

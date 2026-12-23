@@ -18,11 +18,14 @@ const minutes = (from: string, to: string | null) => (to ? `${Math.round((Date.p
 function Content() {
   const [filter, setFilter] = useState<ReportFilter>({})
   const report = useLoad(useCallback(() => fetchReports(filter), [filter]))
+  const r = report.data
   const set = (change: ReportFilter) => setFilter((old) => ({ ...old, ...change }))
 
   return (
     <>
       <h1>Incidents</h1>
+      {/* Outside LoadState: the filters below must stay usable when a request fails. */}
+      <p className="totals">{r ? `${r.total_incidents} incidents: ${r.active_incidents} open, ${r.resolved_incidents} resolved. ${r.hospital_dispatches} hospital and ${r.police_dispatches} police dispatches.` : "Counting…"}</p>
       <div className="filter-bar">
         <Segmented
           label="Department"
@@ -38,9 +41,6 @@ function Content() {
       <LoadState {...report}>
         {(r) => (
           <>
-            <p className="totals">
-              {`${r.total_incidents} incidents: ${r.active_incidents} open, ${r.resolved_incidents} resolved. ${r.hospital_dispatches} hospital and ${r.police_dispatches} police dispatches.`}
-            </p>
             <table className="table">
               <thead>
                 <tr><th scope="col">Incident</th><th scope="col">Detected</th><th scope="col">Time to resolve</th><th scope="col">State</th></tr>

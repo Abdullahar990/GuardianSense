@@ -93,6 +93,10 @@ if (!admin) {
     await expect(page.locator('.columns')).toContainText('Demo Northern Hospital');
     await nav(page, 'Facilities').click();
     await page.getByRole('button', { name: 'Deactivate Demo Canal Station' }).click();
+    await expect(sheet(page).getByRole('button', { name: 'Keep active' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(sheet(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Deactivate Demo Canal Station' }).click();
     await sheet(page).getByRole('button', { name: 'Deactivate', exact: true }).click();
     await expect(sheet(page)).toBeHidden();
     const canal = page.getByRole('row').filter({ hasText: 'Demo Canal Station' });

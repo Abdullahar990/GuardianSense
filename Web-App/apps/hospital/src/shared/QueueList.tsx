@@ -21,7 +21,7 @@ export function QueueList({ rows, busy, onOpen, onAction }: { rows: Row[]; busy?
         <li key={r.id}>
           <button type="button" className="row-open" onClick={() => onOpen?.(r)}>
             <strong>#{r.id}</strong>
-            <span>{r.detected ? ago(r.detected) : ""}</span>
+            <span>{r.age ?? (r.detected ? ago(r.detected) : "")}</span>
             <span className="row-place">{place(r)}</span>
           </button>
           <Status state={r.state} />

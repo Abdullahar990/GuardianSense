@@ -64,10 +64,10 @@ function Content() {
                 </ul>
                 <Link href="/dashboard/access" className="btn btn-plain">All facilities</Link>
               </section>
-              <section className="panel" aria-labelledby="counts-title">
+              <section className="panel figures" aria-labelledby="counts-title">
                 <h2 id="counts-title">In numbers</h2>
                 <dl className="facts">
-                  <div><dt>Active facilities</dt><dd>{stats.active_hospitals} hospitals, {stats.active_police_stations} police stations</dd></div>
+                  <div><dt>Active facilities</dt><dd>{stats.active_hospitals + stats.active_police_stations}<small>{stats.active_hospitals} hospitals, {stats.active_police_stations} police stations</small></dd></div>
                   <div><dt>Open incidents</dt><dd>{stats.active_incidents}</dd></div>
                   <div><dt>Resolved</dt><dd>{stats.resolved_incidents}</dd></div>
                   <div><dt>Dispatches</dt><dd>{stats.total_dispatches}</dd></div>

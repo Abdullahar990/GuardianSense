@@ -13,8 +13,8 @@ import { useSession } from "./use-session"
 const noChange = () => () => {}
 
 // The demo's own made-up incidents, shown behind the glass so a visitor sees what is inside.
-const PREVIEW: Row[] = ([["Unassigned", 31.6, 74.4], ["Unassigned", 31.5, 74.3], ["En Route", 31.45, 74.25], ["Pending", 31.55, 74.35]] as const).map(
-  ([state, latitude, longitude], i) => ({ id: [4, 1, 3, 2][i], state, latitude, longitude }),
+const PREVIEW: Row[] = ([[4, "Unassigned", "55", 31.6, 74.4], [1, "Unassigned", "6", 31.5, 74.3], [3, "En Route", "41", 31.45, 74.25], [2, "Pending", "18", 31.55, 74.35]] as const).map(
+  ([id, state, minutes, latitude, longitude]) => ({ id, state, age: `${minutes} minutes ago`, latitude, longitude }),
 )
 
 export function Login({ name, icon: Icon, about, email: demoEmail, others, register }: { name: string; icon: LucideIcon; about: string; email: string; others: [string, string | undefined][]; register?: boolean }) {

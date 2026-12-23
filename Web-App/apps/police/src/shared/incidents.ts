@@ -22,6 +22,8 @@ export interface Row<D extends Dispatch = Dispatch> {
   latitude?: number
   longitude?: number
   detected?: string
+  /** Fixed wording for the login preview, so server and browser draw the same text. */
+  age?: string
   state: State
   dispatch?: D
 }
