@@ -182,6 +182,9 @@ export default function HospitalRegistrationPage() {
                 <label htmlFor="phone" className="block text-xs text-gray-600 mb-1">Phone Number *</label>
                 <Input
                   id="phone"
+                  maxLength={20}
+                  pattern="[0-9 \(\)+\-]+"
+                  title="Up to 20 characters: digits, spaces, + - ( )"
                   required
                   placeholder="+1 (555) 123-4567"
                   value={form.phone}

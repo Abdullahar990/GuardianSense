@@ -12,14 +12,14 @@ export default function HospitalDataPage() {
 
 function Content() {
   const list = useLoad(fetchHospitals)
-  const action = useAction(list.reload)
+  const action = useAction()
   const [search, setSearch] = useState("")
 
   return (
     <>
       <PageTitle title="Hospital Data Management" text="Hospital accounts and their status" />
       <Alert>{action.error}</Alert>
-      <LoadState {...list}>
+      <LoadState {...list} busy={action.busy !== null}>
         {(all) => {
           const q = search.toLowerCase()
           const rows = all.filter((f) => [f.hospital_name, f.city, f.email].some((v) => v.toLowerCase().includes(q)))

@@ -6,10 +6,11 @@ interface IncidentCardProps {
   location: string
   time: string
   onResolve?: () => void
+  actionLabel: string
   busy?: boolean
 }
 
-export function IncidentCard({ title, description, location, time, onResolve, busy, }: IncidentCardProps) {
+export function IncidentCard({ title, description, location, time, onResolve, actionLabel, busy, }: IncidentCardProps) {
   return (
     <div className={`rounded-xl border border-gray-200 bg-white p-4`}>
       <div className="flex items-start justify-end mb-2">
@@ -28,7 +29,7 @@ export function IncidentCard({ title, description, location, time, onResolve, bu
               disabled={busy}
             className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-medium rounded-md transition-colors shadow-sm disabled:opacity-50"
           >
-            Resolve
+            {actionLabel}
           </button>
         )}
       </div>

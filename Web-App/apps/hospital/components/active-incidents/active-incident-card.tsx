@@ -9,6 +9,7 @@ interface ActiveIncidentCardProps {
   location: string
   status: Status
   onResolve?: () => void
+  actionLabel: string
   busy?: boolean
 }
 
@@ -24,7 +25,7 @@ export function ActiveIncidentCard({
   title,
   location,
   status,
-  onResolve, busy,
+  onResolve, actionLabel, busy,
 }: ActiveIncidentCardProps) {
   const statusStyle = statusConfig[status] || defaultStatusStyle
 
@@ -63,7 +64,7 @@ export function ActiveIncidentCard({
               disabled={busy}
               className="px-5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium rounded-lg transition-colors shadow-sm disabled:opacity-50"
             >
-              Resolve
+              {actionLabel}
             </button>
           )}
         </div>

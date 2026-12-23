@@ -42,7 +42,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   const isLogin = path.endsWith("/login")
   const token = isLogin ? undefined : parseSession(readSession())?.token
   let res: Response
-  let json: { success?: boolean; message?: string; data?: T }
+  let json: { success?: boolean; message?: string; error?: string; data?: T }
   try {
     res = await fetch(API_URL + path, {
       method,
@@ -62,7 +62,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     throw new ApiError("Your session has ended", 401)
   }
   if (res.status >= 500) throw new ApiError(UNREACHABLE, res.status)
-  if (!res.ok || !json.success) throw new ApiError(json.message || "The request failed.", res.status)
+  if (!res.ok || !json.success) throw new ApiError([json.message, json.error].filter(Boolean).join(": ") || "The request failed.", res.status)
   return json.data as T
 }
 

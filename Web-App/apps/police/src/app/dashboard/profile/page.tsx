@@ -37,6 +37,8 @@ function Content({ station }: { station: Station }) {
   }
 
   const handleSave = async () => {
+    // No <form> here, so ask the input for its pattern check.
+    if (!document.querySelector<HTMLInputElement>("#phone")?.reportValidity()) return
     setIsSaving(true)
     setError("")
     setSuccess("")
@@ -154,6 +156,9 @@ function Content({ station }: { station: Station }) {
                 <label htmlFor="phone" className="block text-sm text-gray-600 mb-1">Phone</label>
                 <input
                   id="phone"
+                  maxLength={20}
+                  pattern="[0-9 \(\)+\-]+"
+                  title="Up to 20 characters: digits, spaces, + - ( )"
                   type="text"
                   value={form.phone}
                   onChange={handleChange("phone")}

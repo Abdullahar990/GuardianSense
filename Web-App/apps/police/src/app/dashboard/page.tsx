@@ -14,15 +14,15 @@ export default function PoliceDashboard() {
 }
 
 function Content({ station }: { station: Station }) {
-  const board = useLoad(useCallback(() => fetchBoard(station.station_id), [station.station_id]), 10000)
-  const action = useAction(board.reload)
+  const board = useLoad(useCallback(() => fetchBoard(station.station_id), [station.station_id]))
+  const action = useAction()
   const ago = (date: string) => formatDistanceToNow(new Date(date), { addSuffix: true })
 
   return (
     <>
       <h1 className="mb-4 text-xl font-bold text-gray-900">Dashboard</h1>
       <Alert>{action.error}</Alert>
-      <LoadState {...board}>
+      <LoadState {...board} busy={action.busy !== null}>
         {({ incidents, dispatches, open, unassigned }) => (
           <>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -33,17 +33,17 @@ function Content({ station }: { station: Station }) {
 
             <div className="mt-6 grid gap-6 md:grid-cols-2">
               <div>
-                <h2 className="mb-4 text-lg font-semibold text-gray-900">New Incidents</h2>
+                <h2 className="mb-4 text-lg font-semibold text-gray-900">Other Active Incidents</h2>
                 <div className="space-y-4">
-                  {unassigned.length === 0 && <p className="text-gray-600">No new incidents.</p>}
+                  {unassigned.length === 0 && <p className="text-gray-600">No other active incidents.</p>}
                   {unassigned.map((inc) => (
                     <IncidentCard
                       key={inc.incident_id}
                       title={`Incident #${inc.incident_id}`}
-                      description="Waiting for a police unit."
+                      description={inc.taken ? "Assigned to another station." : "Waiting for a police unit."}
                       location={coords(inc)}
                       time={ago(inc.detected_at)}
-                      onAction={() => action.run(`i${inc.incident_id}`, () => dispatchTo(inc.incident_id, station.station_id))}
+                      onAction={inc.taken ? undefined : () => action.run(`i${inc.incident_id}`, () => dispatchTo(inc.incident_id, station.station_id))}
                       actionLabel="Dispatch Unit"
                       isActionLoading={action.busy === `i${inc.incident_id}`}
                     />

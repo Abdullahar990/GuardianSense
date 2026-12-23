@@ -7,7 +7,7 @@ import { IncidentCard } from "../../../components/dashboard/incident-card"
 import { CriticalAlert } from "../../../components/dashboard/critical-alert"
 import { Alert, LoadState, useAction, useLoad } from "../../../components/shared/load"
 import { AlertTriangleIcon, ClockIcon, ActivityIcon, UsersIcon } from "../../../components/shared/icons"
-import { coords, fetchBoard, resolveDispatch, type Hospital } from "@/lib/api"
+import { actionLabel, advanceDispatch, coords, fetchBoard, type Hospital } from "@/lib/api"
 
 export default function HospitalDashboard() {
   return <Shell active="Dashboard">{(hospital) => <Content hospital={hospital} />}</Shell>
@@ -15,13 +15,13 @@ export default function HospitalDashboard() {
 
 function Content({ hospital }: { hospital: Hospital }) {
   const board = useLoad(useCallback(() => fetchBoard(hospital.hospital_id), [hospital.hospital_id]))
-  const action = useAction(board.reload)
+  const action = useAction()
 
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold text-gray-900">Dashboard</h1>
       <Alert>{action.error}</Alert>
-      <LoadState {...board}>
+      <LoadState {...board} busy={action.busy !== null}>
         {({ dispatches, incidents, open }) => (
           <>
             {(incidents.length > 0 || open.length > 0) && (
@@ -77,7 +77,8 @@ function Content({ hospital }: { hospital: Hospital }) {
                       location={coords(dispatch.incidents)}
                       time={new Date(dispatch.dispatched_at).toLocaleString()}
                       busy={action.busy !== null}
-                      onResolve={() => action.run(dispatch.dispatch_id, () => resolveDispatch(dispatch))}
+                      actionLabel={actionLabel(dispatch.dispatch_status)}
+                      onResolve={() => action.run(dispatch.dispatch_id, () => advanceDispatch(dispatch))}
                     />
                   ))}
                 </div>

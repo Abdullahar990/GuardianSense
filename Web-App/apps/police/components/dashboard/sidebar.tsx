@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useEffect, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -25,22 +25,23 @@ const navItems = [
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname()
   // Badge only: the page itself reports load errors.
-  const { data } = useLoad(useCallback(() => fetchIncidents(), []), 15000)
+  const { data } = useLoad(fetchIncidents)
   const incidentCount = data?.length ?? 0
 
-  return (
+  const drawer = useRef<HTMLDialogElement>(null)
+
+  // showModal() moves focus in, keeps it there, closes on Escape and hands focus back.
+  useEffect(() => {
+    if (!open) return
+    drawer.current?.showModal()
+    const wide = window.matchMedia("(min-width: 1024px)")
+    const close = () => drawer.current?.close()
+    wide.addEventListener("change", close)
+    return () => wide.removeEventListener("change", close)
+  }, [open])
+
+  const content = (
     <>
-      {open && <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-40 bg-black/50 lg:hidden" />}
-      <aside
-        id="sidebar"
-        onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className={`${open ? "fixed inset-y-0 left-0 z-50 flex" : "hidden"} w-56 shrink-0 flex-col overflow-y-auto bg-gradient-to-b from-blue-600 to-blue-700 text-white lg:sticky lg:top-[var(--banner,0px)] lg:z-auto lg:flex lg:h-[calc(100vh-var(--banner,0px))]`}
-      >
-        {open && (
-          <button autoFocus onClick={onClose} className="self-end px-4 pt-3 text-sm underline lg:hidden">
-            Close menu
-          </button>
-        )}
       {/* Logo */}
       <div className="p-4 flex items-center gap-3">
         <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
@@ -60,7 +61,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <Link
               key={item.name}
               href={item.href}
-              onClick={onClose}
+              onClick={() => drawer.current?.close()}
               aria-current={isActive ? "page" : undefined}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 isActive ? "bg-white text-blue-600" : "text-blue-50 hover:bg-white/10"
@@ -94,7 +95,29 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <span>Logout</span>
         </button>
       </div>
-    </aside>
+    </>
+  )
+
+  return (
+    <>
+      <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto bg-gradient-to-b from-blue-600 to-blue-700 text-white lg:sticky lg:top-[var(--banner,0px)] lg:flex lg:h-[calc(100vh-var(--banner,0px))]">
+        {content}
+      </aside>
+      <dialog
+        id="sidebar"
+        ref={drawer}
+        aria-label="Menu"
+        onClose={onClose}
+        onClick={(e) => e.target === e.currentTarget && drawer.current?.close()}
+        className="m-0 h-dvh max-h-none w-56 overflow-y-auto bg-gradient-to-b from-blue-600 to-blue-700 p-0 text-white backdrop:bg-black/50 open:flex open:flex-col"
+      >
+        <div className="flex min-h-full flex-col">
+          <button onClick={() => drawer.current?.close()} className="self-end px-4 py-2 text-sm text-white underline">
+            Close menu
+          </button>
+          {content}
+        </div>
+      </dialog>
     </>
   )
 }

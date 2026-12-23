@@ -12,14 +12,14 @@ export default function PoliceDataPage() {
 
 function Content() {
   const list = useLoad(fetchPoliceStations)
-  const action = useAction(list.reload)
+  const action = useAction()
   const [search, setSearch] = useState("")
 
   return (
     <>
       <PageTitle title="Police Station Management" text="Police station accounts and their status" />
       <Alert>{action.error}</Alert>
-      <LoadState {...list}>
+      <LoadState {...list} busy={action.busy !== null}>
         {(all) => {
           const q = search.toLowerCase()
           const rows = all.filter((f) => [f.station_name, f.city, f.email].some((v) => v.toLowerCase().includes(q)))

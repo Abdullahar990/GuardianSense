@@ -24,7 +24,8 @@ body {
   outline-offset: 2px;
 }
 
-aside :focus-visible {
+aside :focus-visible,
+#sidebar :focus-visible {
   outline-color: #fff;
 }
 

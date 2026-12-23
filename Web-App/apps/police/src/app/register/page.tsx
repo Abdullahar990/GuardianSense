@@ -157,6 +157,9 @@ export default function PoliceRegistrationPage() {
                 <input required type="text"
                   className="w-full px-3 py-2 border rounded-md"
                   id="phone"
+                  maxLength={20}
+                  pattern="[0-9 \(\)+\-]+"
+                  title="Up to 20 characters: digits, spaces, + - ( )"
                   placeholder="+1 (555) 123-4567"
                   value={form.phone}
                   onChange={handleChange("phone")}

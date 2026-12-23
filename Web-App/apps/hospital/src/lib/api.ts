@@ -42,7 +42,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   const isLogin = path.endsWith("/login")
   const token = isLogin ? undefined : parseSession(readSession())?.token
   let res: Response
-  let json: { success?: boolean; message?: string; data?: T }
+  let json: { success?: boolean; message?: string; error?: string; data?: T }
   try {
     res = await fetch(API_URL + path, {
       method,
@@ -62,7 +62,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     throw new ApiError("Your session has ended", 401)
   }
   if (res.status >= 500) throw new ApiError(UNREACHABLE, res.status)
-  if (!res.ok || !json.success) throw new ApiError(json.message || "The request failed.", res.status)
+  if (!res.ok || !json.success) throw new ApiError([json.message, json.error].filter(Boolean).join(": ") || "The request failed.", res.status)
   return json.data as T
 }
 
@@ -91,6 +91,8 @@ export interface Incident {
   longitude: number
   is_active: boolean
   detected_at: string
+  /** Some responder of this kind holds it; only /incidents/active sends this. */
+  taken?: boolean
 }
 
 export interface Dispatch {
@@ -121,8 +123,9 @@ export const fetchBoard = async (hospitalId: number) => {
 export const dispatchTo = (incidentId: number, hospitalId: number) =>
   api("/api/hospitals/dispatch", "POST", { incident_id: incidentId, hospital_id: hospitalId })
 
-export async function resolveDispatch(dispatch: Dispatch) {
-  const path = `/api/hospitals/dispatch/${dispatch.dispatch_id}/status`
-  if (dispatch.dispatch_status === "Pending") await api(path, "PATCH", { dispatch_status: "En Route" })
-  await api(path, "PATCH", { dispatch_status: "Resolved" })
-}
+export const nextStatus = (status: Dispatch["dispatch_status"]) => (status === "Pending" ? "En Route" : "Resolved")
+
+export const advanceDispatch = (dispatch: Dispatch) =>
+  api(`/api/hospitals/dispatch/${dispatch.dispatch_id}/status`, "PATCH", { dispatch_status: nextStatus(dispatch.dispatch_status) })
+
+export const actionLabel = (status: Dispatch["dispatch_status"]) => (status === "Pending" ? "Mark En Route" : "Resolve")

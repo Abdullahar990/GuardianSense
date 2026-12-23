@@ -20,14 +20,14 @@ export default function AccessManagementPage() {
 
 function Content() {
   const list = useLoad(fetchAccounts)
-  const action = useAction(list.reload)
+  const action = useAction()
   const [search, setSearch] = useState("")
 
   return (
     <>
       <PageTitle title="Access Management" text="Allow or revoke sign-in for facility accounts" />
       <Alert>{action.error}</Alert>
-      <LoadState {...list}>
+      <LoadState {...list} busy={action.busy !== null}>
         {(all) => {
           const q = search.toLowerCase()
           const rows = all.filter((a) => [a.name, a.email].some((v) => v.toLowerCase().includes(q)))

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { dispatchTo, type Station } from "@/lib/api"
+import { refreshAll } from "../shared/load"
 
 export function Header({ station, menuOpen, onMenu }: { station: Station; menuOpen: boolean; onMenu: () => void }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -28,10 +29,11 @@ export function Header({ station, menuOpen, onMenu }: { station: Station; menuOp
       await dispatchTo(Number(incidentId), station.station_id)
       setSuccess("Incident assigned to your station.")
       setIncidentId("")
-      setTimeout(() => window.location.reload(), 1500)
+      setTimeout(() => dialog.current?.close(), 1500)
     } catch (err) {
       setError((err as Error).message)
     } finally {
+      await refreshAll()
       setIsDispatching(false)
     }
   }

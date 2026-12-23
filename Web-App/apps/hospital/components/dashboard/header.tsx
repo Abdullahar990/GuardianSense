@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { PlusIcon } from "../shared/icons"
 import { dispatchTo, type Hospital } from "@/lib/api"
+import { refreshAll } from "../shared/load"
 
 export function Header({ hospital, menuOpen, onMenu }: { hospital: Hospital; menuOpen: boolean; onMenu: () => void }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -29,10 +30,11 @@ export function Header({ hospital, menuOpen, onMenu }: { hospital: Hospital; men
       await dispatchTo(Number(incidentId), hospital.hospital_id)
       setSuccess("Incident assigned to your hospital.")
       setIncidentId("")
-      setTimeout(() => window.location.reload(), 1500)
+      setTimeout(() => dialog.current?.close(), 1500)
     } catch (err) {
       setError((err as Error).message)
     } finally {
+      await refreshAll()
       setIsDispatching(false)
     }
   }

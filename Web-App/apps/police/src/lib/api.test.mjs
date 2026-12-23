@@ -82,3 +82,8 @@ test("login stores the token and the account", async () => {
   await login("a@b.c", "x")
   assert.deepEqual(JSON.parse(readSession()), { token: "t2", account: { name: "Mine" } })
 })
+
+test("field messages from the server are shown", async () => {
+  reply(400, { success: false, message: "Validation failed", error: "phone is required, city is required" })
+  await assert.rejects(api("/api/x", "POST", {}), { message: "Validation failed: phone is required, city is required" })
+})

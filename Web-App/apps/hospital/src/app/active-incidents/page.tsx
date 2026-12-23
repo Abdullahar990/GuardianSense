@@ -4,7 +4,7 @@ import { useCallback } from "react"
 import { Shell } from "../../../components/dashboard/shell"
 import { ActiveIncidentCard } from "../../../components/active-incidents/active-incident-card"
 import { Alert, LoadState, useAction, useLoad } from "../../../components/shared/load"
-import { coords, dispatchTo, fetchBoard, resolveDispatch, type Hospital } from "@/lib/api"
+import { actionLabel, advanceDispatch, coords, dispatchTo, fetchBoard, type Hospital } from "@/lib/api"
 
 export default function ActiveIncidentsPage() {
   return <Shell active="Active Incidents">{(hospital) => <Content hospital={hospital} />}</Shell>
@@ -21,7 +21,7 @@ const formatTimeAgo = (dateStr: string) => {
 
 function Content({ hospital }: { hospital: Hospital }) {
   const board = useLoad(useCallback(() => fetchBoard(hospital.hospital_id), [hospital.hospital_id]))
-  const action = useAction(board.reload)
+  const action = useAction()
 
   return (
     <>
@@ -32,7 +32,7 @@ function Content({ hospital }: { hospital: Hospital }) {
 
       <Alert>{action.error}</Alert>
 
-      <LoadState {...board}>
+      <LoadState {...board} busy={action.busy !== null}>
         {({ unassigned: activeIncidents, open: activeDispatches }) => (
             <>
               {/* Undispatched Incidents */}
@@ -40,7 +40,7 @@ function Content({ hospital }: { hospital: Hospital }) {
                 <div className="mb-8">
                   <h2 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
                     <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
-                    Awaiting Dispatch ({activeIncidents.length})
+                    Other Active Incidents ({activeIncidents.length})
                   </h2>
                   <div className="space-y-4">
                     {activeIncidents.map((incident) => (
@@ -72,25 +72,27 @@ function Content({ hospital }: { hospital: Hospital }) {
 
                           <div className="flex items-center gap-3">
                             <span className="text-sm font-medium px-3 py-1 rounded-lg bg-red-50 text-red-700">
-                              Unassigned
+                              {incident.taken ? "Assigned to another hospital" : "Unassigned"}
                             </span>
-                            <button
-                              onClick={() => action.run(incident.incident_id, () => dispatchTo(incident.incident_id, hospital.hospital_id))}
-                              disabled={action.busy !== null}
-                              aria-label={`Dispatch to incident ${incident.incident_id}`}
-                              className="px-5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                            >
-                              {action.busy === incident.incident_id ? (
-                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                              ) : (
-                                <>
-                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                                  </svg>
-                                  Dispatch
-                                </>
-                              )}
-                            </button>
+                            {!incident.taken && (
+                              <button
+                                onClick={() => action.run(incident.incident_id, () => dispatchTo(incident.incident_id, hospital.hospital_id))}
+                                disabled={action.busy !== null}
+                                aria-label={`Dispatch to incident ${incident.incident_id}`}
+                                className="px-5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                              >
+                                {action.busy === incident.incident_id ? (
+                                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                ) : (
+                                  <>
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                    </svg>
+                                    Dispatch
+                                  </>
+                                )}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -115,7 +117,8 @@ function Content({ hospital }: { hospital: Hospital }) {
                           location={coords(dispatch.incidents)}
                           status={dispatch.dispatch_status}
                           busy={action.busy !== null}
-                          onResolve={() => action.run(dispatch.dispatch_id, () => resolveDispatch(dispatch))}
+                          actionLabel={actionLabel(dispatch.dispatch_status)}
+                          onResolve={() => action.run(dispatch.dispatch_id, () => advanceDispatch(dispatch))}
                         />
                       )
                     })}

@@ -9,7 +9,7 @@ import {
   SettingsIcon,
 } from "../shared/icons"
 import Link from "next/link"
-import { useCallback } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { useLoad } from "../shared/load"
 import { clearSession, fetchBoard, type Hospital } from "@/lib/api"
 
@@ -33,19 +33,20 @@ export function Sidebar({ hospital, activeItem, open, onClose }: SidebarProps) {
     { icon: SettingsIcon, label: "Settings", href: "/settings" },
   ]
 
-  return (
+  const drawer = useRef<HTMLDialogElement>(null)
+
+  // showModal() moves focus in, keeps it there, closes on Escape and hands focus back.
+  useEffect(() => {
+    if (!open) return
+    drawer.current?.showModal()
+    const wide = window.matchMedia("(min-width: 1024px)")
+    const close = () => drawer.current?.close()
+    wide.addEventListener("change", close)
+    return () => wide.removeEventListener("change", close)
+  }, [open])
+
+  const content = (
     <>
-      {open && <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-40 bg-black/50 lg:hidden" />}
-      <aside
-        id="sidebar"
-        onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className={`${open ? "fixed inset-y-0 left-0 z-50 flex" : "hidden"} w-64 shrink-0 flex-col overflow-y-auto bg-gradient-to-b from-teal-700 to-teal-800 p-4 lg:sticky lg:top-[var(--banner,0px)] lg:z-auto lg:flex lg:h-[calc(100vh-var(--banner,0px))]`}
-      >
-        {open && (
-          <button autoFocus onClick={onClose} className="self-end pb-2 text-sm text-white underline lg:hidden">
-            Close menu
-          </button>
-        )}
       {/* Logo */}
       <div className="flex items-center gap-3 mb-8 px-2">
         <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
@@ -65,7 +66,7 @@ export function Sidebar({ hospital, activeItem, open, onClose }: SidebarProps) {
             <Link
               key={item.label}
               href={item.href}
-              onClick={onClose}
+              onClick={() => drawer.current?.close()}
               aria-current={isActive ? "page" : undefined}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                 isActive ? "bg-amber-400 text-gray-900 font-medium shadow-lg" : "text-teal-50 hover:bg-white/10"
@@ -95,7 +96,29 @@ export function Sidebar({ hospital, activeItem, open, onClose }: SidebarProps) {
         <LogOutIcon className="w-5 h-5" />
         <span>Logout</span>
       </button>
-    </aside>
+    </>
+  )
+
+  return (
+    <>
+      <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto bg-gradient-to-b from-teal-700 to-teal-800 p-4 lg:sticky lg:top-[var(--banner,0px)] lg:flex lg:h-[calc(100vh-var(--banner,0px))]">
+        {content}
+      </aside>
+      <dialog
+        id="sidebar"
+        ref={drawer}
+        aria-label="Menu"
+        onClose={onClose}
+        onClick={(e) => e.target === e.currentTarget && drawer.current?.close()}
+        className="m-0 h-dvh max-h-none w-64 overflow-y-auto bg-gradient-to-b from-teal-700 to-teal-800 p-0 backdrop:bg-black/50 open:flex open:flex-col"
+      >
+        <div className="flex min-h-full flex-col p-4">
+          <button onClick={() => drawer.current?.close()} className="self-end px-4 py-2 text-sm text-white underline">
+            Close menu
+          </button>
+          {content}
+        </div>
+      </dialog>
     </>
   )
 }
