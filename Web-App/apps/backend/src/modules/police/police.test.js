@@ -2,6 +2,13 @@ const request = require('supertest');
 const app = require('../../../server'); // Adjust path to server.js
 const supabase = require('../../config/db');
 
+const jwt = require('jsonwebtoken');
+const asAdmin = (req) => req.set('Authorization', `Bearer ${jwt.sign({ role: 'admin', id: 1 }, process.env.JWT_SECRET)}`);
+const api = () => {
+  const agent = request(app);
+  return Object.fromEntries(['get', 'post', 'put', 'patch', 'delete'].map((m) => [m, (url) => asAdmin(agent[m](url))]));
+};
+
 // Mock supabase
 jest.mock('../../config/db', () => ({
   from: jest.fn().mockReturnThis(),
@@ -26,7 +33,7 @@ describe('Police Station API Endpoints', () => {
       const mockStations = [{ station_id: 1, station_name: 'Central Police' }];
       supabase.order.mockResolvedValueOnce({ data: mockStations, error: null });
 
-      const res = await request(app).get('/api/police');
+      const res = await api().get('/api/police');
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
       expect(Array.isArray(res.body.data)).toBe(true);
@@ -48,7 +55,7 @@ describe('Police Station API Endpoints', () => {
         password: 'password123'
       };
 
-      const res = await request(app).post('/api/police').send(validData);
+      const res = await api().post('/api/police').send(validData);
       expect(res.statusCode).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.station_name).toBe('Test Police');
@@ -57,7 +64,7 @@ describe('Police Station API Endpoints', () => {
     it('should return 400 when missing required fields', async () => {
       const invalidData = { station_name: 'Test Police' }; // missing other fields
 
-      const res = await request(app).post('/api/police').send(invalidData);
+      const res = await api().post('/api/police').send(invalidData);
       expect(res.statusCode).toBe(400);
       expect(res.body.success).toBe(false);
     });
@@ -68,7 +75,7 @@ describe('Police Station API Endpoints', () => {
       const mockStation = { station_id: 1, station_name: 'Test Police' };
       supabase.maybeSingle.mockResolvedValueOnce({ data: mockStation, error: null });
 
-      const res = await request(app).get('/api/police/1');
+      const res = await api().get('/api/police/1');
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.station_name).toBe('Test Police');
@@ -77,7 +84,7 @@ describe('Police Station API Endpoints', () => {
     it('should return 404 for an invalid ID', async () => {
       supabase.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
 
-      const res = await request(app).get('/api/police/999');
+      const res = await api().get('/api/police/999');
       expect(res.statusCode).toBe(404);
       expect(res.body.success).toBe(false);
     });
@@ -94,7 +101,7 @@ describe('Police Station API Endpoints', () => {
       // Mock create
       supabase.single.mockResolvedValueOnce({ data: { dispatch_id: 1 }, error: null });
 
-      const res = await request(app).post('/api/police/dispatch').send({ incident_id: 1, station_id: 1 });
+      const res = await api().post('/api/police/dispatch').send({ incident_id: 1, station_id: 1 });
       expect(res.statusCode).toBe(201);
       expect(res.body.success).toBe(true);
     });
@@ -107,7 +114,7 @@ describe('Police Station API Endpoints', () => {
       // Mock duplicate check (exists)
       supabase.maybeSingle.mockResolvedValueOnce({ data: { dispatch_id: 1 }, error: null });
 
-      const res = await request(app).post('/api/police/dispatch').send({ incident_id: 1, station_id: 1 });
+      const res = await api().post('/api/police/dispatch').send({ incident_id: 1, station_id: 1 });
       expect(res.statusCode).toBe(409);
       expect(res.body.success).toBe(false);
     });
@@ -116,7 +123,7 @@ describe('Police Station API Endpoints', () => {
       // Mock incident check (inactive)
       supabase.maybeSingle.mockResolvedValueOnce({ data: { incident_id: 1, is_active: false }, error: null });
 
-      const res = await request(app).post('/api/police/dispatch').send({ incident_id: 1, station_id: 1 });
+      const res = await api().post('/api/police/dispatch').send({ incident_id: 1, station_id: 1 });
       expect(res.statusCode).toBe(400); // 400 for inactive
       expect(res.body.success).toBe(false);
     });
@@ -129,7 +136,7 @@ describe('Police Station API Endpoints', () => {
       // Mock update
       supabase.single.mockResolvedValueOnce({ data: { dispatch_id: 1, dispatch_status: 'En Route' }, error: null });
 
-      const res = await request(app).patch('/api/police/dispatch/1/status').send({ dispatch_status: 'En Route' });
+      const res = await api().patch('/api/police/dispatch/1/status').send({ dispatch_status: 'En Route' });
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
     });
@@ -138,7 +145,7 @@ describe('Police Station API Endpoints', () => {
       // Mock get dispatch
       supabase.maybeSingle.mockResolvedValueOnce({ data: { dispatch_id: 1, dispatch_status: 'Pending' }, error: null });
 
-      const res = await request(app).patch('/api/police/dispatch/1/status').send({ dispatch_status: 'Resolved' });
+      const res = await api().patch('/api/police/dispatch/1/status').send({ dispatch_status: 'Resolved' });
       expect(res.statusCode).toBe(422);
       expect(res.body.success).toBe(false);
     });
@@ -148,7 +155,7 @@ describe('Police Station API Endpoints', () => {
     it('should return 200 and only active incidents', async () => {
       supabase.order.mockResolvedValueOnce({ data: [{ incident_id: 1, is_active: true }], error: null });
 
-      const res = await request(app).get('/api/police/incidents/active');
+      const res = await api().get('/api/police/incidents/active');
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data[0].is_active).toBe(true);
@@ -165,7 +172,7 @@ describe('Police Station API Endpoints', () => {
         error: null 
       });
 
-      const res = await request(app).get('/api/police/1/dispatches');
+      const res = await api().get('/api/police/1/dispatches');
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data[0].incidents).toBeDefined();

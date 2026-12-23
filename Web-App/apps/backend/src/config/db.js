@@ -1,13 +1,9 @@
 const { createClient } = require('@supabase/supabase-js');
+const env = require('./env');
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_KEY;
-
-if (!supabaseUrl || !supabaseKey) {
-  console.error('Missing SUPABASE_URL or SUPABASE_KEY in environment variables');
-  process.exit(1);
-}
-
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabase = createClient(env.supabaseUrl, env.supabaseKey, {
+  db: { schema: env.supabaseSchema },
+  auth: { persistSession: false },
+});
 
 module.exports = supabase;

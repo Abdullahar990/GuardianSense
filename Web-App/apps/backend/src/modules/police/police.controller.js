@@ -1,14 +1,5 @@
 const service = require('./police.service');
-
-const handleError = (res, error, defaultMessage) => {
-  console.error(`[Police Controller] Error:`, error);
-  const status = error.statusCode || 500;
-  res.status(status).json({
-    success: false,
-    message: status >= 500 ? defaultMessage : error.message,
-    error: error.message,
-  });
-};
+const { sendError } = require('../../middleware/errors');
 
 const getAllStations = async (req, res) => {
   try {
@@ -19,7 +10,7 @@ const getAllStations = async (req, res) => {
       data: stations,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to retrieve police stations');
+    sendError(res, error);
   }
 };
 
@@ -33,7 +24,7 @@ const getStationById = async (req, res) => {
       data: station,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to retrieve police station');
+    sendError(res, error);
   }
 };
 
@@ -42,11 +33,11 @@ const createStation = async (req, res) => {
     const station = await service.createStation(req.body);
     res.status(201).json({
       success: true,
-      message: 'Police station created successfully',
+      message: 'Registration received. It waits for admin approval.',
       data: station,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to create police station');
+    sendError(res, error);
   }
 };
 
@@ -60,7 +51,7 @@ const updateStation = async (req, res) => {
       data: station,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to update police station');
+    sendError(res, error);
   }
 };
 
@@ -74,7 +65,7 @@ const toggleStationStatus = async (req, res) => {
       data: station,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to toggle police station status');
+    sendError(res, error);
   }
 };
 
@@ -88,7 +79,7 @@ const deleteStation = async (req, res) => {
       data: station,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to delete police station');
+    sendError(res, error);
   }
 };
 
@@ -103,7 +94,7 @@ const getActiveIncidents = async (req, res) => {
       data: incidents,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to retrieve active incidents');
+    sendError(res, error);
   }
 };
 
@@ -116,7 +107,7 @@ const createDispatch = async (req, res) => {
       data: dispatch,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to create dispatch');
+    sendError(res, error);
   }
 };
 
@@ -130,7 +121,7 @@ const getDispatchForIncident = async (req, res) => {
       data: dispatch,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to retrieve dispatch');
+    sendError(res, error);
   }
 };
 
@@ -138,14 +129,14 @@ const updateDispatchStatus = async (req, res) => {
   try {
     const dispatchId = parseInt(req.params.dispatch_id, 10);
     const { dispatch_status } = req.body;
-    const dispatch = await service.updateDispatchStatus(dispatchId, dispatch_status);
+    const dispatch = await service.updateDispatchStatus(dispatchId, dispatch_status, req.user);
     res.json({
       success: true,
       message: 'Dispatch status updated successfully',
       data: dispatch,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to update dispatch status');
+    sendError(res, error);
   }
 };
 
@@ -159,7 +150,7 @@ const getDispatchesByStation = async (req, res) => {
       data: dispatches,
     });
   } catch (error) {
-    handleError(res, error, 'Failed to retrieve police station dispatches');
+    sendError(res, error);
   }
 };
 

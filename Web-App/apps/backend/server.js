@@ -3,6 +3,8 @@ const env = require('./src/config/env');
 
 const express = require('express');
 const cors = require('cors');
+const supabase = require('./src/config/db');
+const { sendError } = require('./src/middleware/errors');
 const hospitalRoutes = require('./src/modules/hospital/hospital.routes');
 const authRoutes = require('./src/modules/auth/auth.routes');
 const adminRoutes = require('./src/modules/admin/admin.routes');
@@ -21,11 +23,23 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json());
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+  next();
+});
+app.use(express.json({ limit: '20kb' }));
 
 // Health check
-app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: 'GuardianSense Hospital API is running' });
+app.get('/api/health', async (req, res) => {
+  let database = 'down';
+  try {
+    const { error } = await supabase.from('hospitals').select('hospital_id').limit(1).abortSignal(AbortSignal.timeout(5000));
+    if (!error) database = 'up';
+  } catch (err) {
+    console.error('Health check failed:', err.message);
+  }
+  res.json({ success: true, message: 'GuardianSense Hospital API is running', database });
 });
 
 // Routes
@@ -44,16 +58,16 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
-  res.status(500).json({
-    success: false,
-    message: 'Internal server error',
-    error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-  });
+  // Body errors carry the raw request (passwords included), so they are never logged.
+  if (err.status >= 400 && err.status < 500) {
+    const messages = { 'entity.parse.failed': 'Request body is not valid JSON.', 'entity.too.large': 'Request body is too large.' };
+    return res.status(err.status).json({ success: false, message: messages[err.type] || 'Bad request.' });
+  }
+  sendError(res, err);
 });
 
-// Start server (only when not in test mode)
-if (process.env.NODE_ENV !== 'test') {
+// Start server (Vercel imports the app instead)
+if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Backend API running on http://localhost:${PORT}`);
   });

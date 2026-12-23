@@ -1,4 +1,7 @@
+const bcrypt = require('bcryptjs');
 const repository = require('./police.repository');
+const { assertOwn, keepDemoLogin } = require('../../middleware/auth');
+const { httpError } = require('../../middleware/errors');
 
 // ─── Police Station CRUD ────────────────────────────────────────────────────────────
 
@@ -16,8 +19,8 @@ const getStationById = async (id) => {
   return station;
 };
 
-const createStation = async (data) => {
-  return repository.create(data);
+const createStation = async ({ password, ...data }) => {
+  return repository.create({ ...data, password_hash: await bcrypt.hash(password, 10) });
 };
 
 const updateStation = async (id, data) => {
@@ -26,7 +29,7 @@ const updateStation = async (id, data) => {
 };
 
 const toggleStationStatus = async (id) => {
-  await getStationById(id);
+  keepDemoLogin(id, await getStationById(id));
   return repository.toggleStatus(id);
 };
 
@@ -81,8 +84,13 @@ const createDispatch = async ({ incident_id, station_id }) => {
     throw error;
   }
 
-  // 4. Create dispatch
-  return repository.createDispatch(incident_id, station_id);
+  // 4. Create dispatch (the unique constraint settles two requests at the same moment)
+  try {
+    return await repository.createDispatch(incident_id, station_id);
+  } catch (err) {
+    if (err.code === '23505') throw httpError(409, 'Police already dispatched to this incident');
+    throw err;
+  }
 };
 
 const getDispatchForIncident = async (incidentId) => {
@@ -95,7 +103,7 @@ const getDispatchForIncident = async (incidentId) => {
   return dispatches;
 };
 
-const updateDispatchStatus = async (dispatchId, newStatus) => {
+const updateDispatchStatus = async (dispatchId, newStatus, user) => {
   // 1. Get current dispatch
   const dispatch = await repository.findDispatchById(dispatchId);
   if (!dispatch) {
@@ -103,6 +111,8 @@ const updateDispatchStatus = async (dispatchId, newStatus) => {
     error.statusCode = 404;
     throw error;
   }
+
+  assertOwn(user, dispatch.station_id);
 
   // 2. Validate status transition (one-way only)
   const currentStatus = dispatch.dispatch_status;
@@ -119,7 +129,7 @@ const updateDispatchStatus = async (dispatchId, newStatus) => {
   // 3. Update dispatch status
   const updated = await repository.updateDispatchStatus(dispatchId, newStatus);
 
-  // 4. If resolved, close the incident
+  // 4. If every responder is done, close the incident
   if (newStatus === 'Resolved') {
     await repository.resolveIncident(dispatch.incident_id);
   }

@@ -29,7 +29,7 @@ const findById = async (id) => {
   return data;
 };
 
-const create = async ({ station_name, address, city, phone, email }) => {
+const create = async ({ station_name, address, city, phone, email, password_hash }) => {
   const { data, error } = await supabase
     .from('police_stations')
     .insert({
@@ -38,7 +38,8 @@ const create = async ({ station_name, address, city, phone, email }) => {
       city,
       phone,
       email,
-      password_hash: 'temp_password', // Always hardcoded to temp_password as per requirements
+      password_hash,
+      is_active: false,
     })
     .select(SAFE_STATION_COLUMNS.join(', '))
     .single();
@@ -47,14 +48,11 @@ const create = async ({ station_name, address, city, phone, email }) => {
   return data;
 };
 
-const update = async (id, updateData) => {
-  // Ensure we don't accidentally update password here either
-  if (updateData.password) delete updateData.password;
-  if (updateData.password_hash) delete updateData.password_hash;
-
+const update = async (id, { station_name, address, city, phone, email }) => {
+  // Named columns only: is_active and password_hash must not come from the request.
   const { data, error } = await supabase
     .from('police_stations')
-    .update(updateData)
+    .update({ station_name, address, city, phone, email })
     .eq('station_id', id)
     .select(SAFE_STATION_COLUMNS.join(', '))
     .single();
@@ -169,14 +167,20 @@ const updateDispatchStatus = async (dispatchId, status) => {
 };
 
 const resolveIncident = async (incidentId) => {
-  // DO NOT set resolved_at - column does not exist!
-  const { data, error } = await supabase
+  const { data: open, error: openError } = await supabase
+    .from('incident_dispatch')
+    .select('dispatch_id')
+    .eq('incident_id', incidentId)
+    .neq('dispatch_status', 'Resolved');
+  if (openError) throw openError;
+  if (open.length) return;
+
+  const { error } = await supabase
     .from('incidents')
-    .update({ is_active: false })
+    .update({ is_active: false, resolved_at: new Date().toISOString() })
     .eq('incident_id', incidentId);
 
   if (error) throw error;
-  return data;
 };
 
 const findDispatchesForIncident = async (incidentId) => {

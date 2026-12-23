@@ -1,34 +1,26 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const repository = require('./admin.repository');
+const env = require('../../config/env');
+const { keepDemoLogin } = require('../../middleware/auth');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'guardiansense-admin-secret-key-change-in-production';
 const JWT_EXPIRY = '24h';
+// Compared when there is no account, so an unknown email takes as long as a wrong password.
+const DUMMY_HASH = bcrypt.hashSync('no-such-account', 10);
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
 const loginAdmin = async (email, password) => {
   const admin = await repository.findAdminByEmail(email);
-  if (!admin) {
-    return { success: false, status: 401, message: 'Invalid email or password' };
-  }
-
-  let isMatch = false;
-  if (admin.password_hash.startsWith('$2')) {
-    isMatch = await bcrypt.compare(password, admin.password_hash);
-  } else {
-    // Fallback for plaintext dummy hashes in the seeded database (e.g. 'admin_hash_1')
-    isMatch = password === admin.password_hash;
-  }
-  
-  if (!isMatch) {
+  const isMatch = await bcrypt.compare(password, admin?.password_hash || DUMMY_HASH);
+  if (!admin || !isMatch) {
     return { success: false, status: 401, message: 'Invalid email or password' };
   }
 
   const token = jwt.sign(
-    { admin_id: admin.admin_id, email: admin.email, role: 'admin' },
-    JWT_SECRET,
-    { expiresIn: JWT_EXPIRY }
+    { role: 'admin', id: admin.admin_id, email: admin.email },
+    env.jwtSecret,
+    { algorithm: 'HS256', expiresIn: JWT_EXPIRY }
   );
 
   return {
@@ -66,11 +58,12 @@ const getHospitalById = async (id) => {
 };
 
 const toggleHospitalStatus = async (id) => {
-  const hospital = await repository.toggleHospitalStatus(id);
-  if (!hospital) {
+  const current = await repository.findHospitalById(id);
+  if (!current) {
     return { success: false, status: 404, message: 'Hospital not found' };
   }
-  return { success: true, data: hospital };
+  keepDemoLogin(id, current);
+  return { success: true, data: await repository.toggleHospitalStatus(id) };
 };
 
 // ─── Police Stations ──────────────────────────────────────────────────────────
@@ -88,11 +81,12 @@ const getPoliceStationById = async (id) => {
 };
 
 const togglePoliceStationStatus = async (id) => {
-  const station = await repository.togglePoliceStationStatus(id);
-  if (!station) {
+  const current = await repository.findPoliceStationById(id);
+  if (!current) {
     return { success: false, status: 404, message: 'Police station not found' };
   }
-  return { success: true, data: station };
+  keepDemoLogin(id, current);
+  return { success: true, data: await repository.togglePoliceStationStatus(id) };
 };
 
 // ─── Incidents ────────────────────────────────────────────────────────────────

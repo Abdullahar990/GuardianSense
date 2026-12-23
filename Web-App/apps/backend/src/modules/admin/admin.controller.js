@@ -1,4 +1,5 @@
 const service = require('./admin.service');
+const { sendError } = require('../../middleware/errors');
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
@@ -20,12 +21,7 @@ const login = async (req, res) => {
       data: result.data,
     });
   } catch (err) {
-    console.error('Admin login error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -40,12 +36,7 @@ const getDashboardStats = async (req, res) => {
       data: stats,
     });
   } catch (err) {
-    console.error('Dashboard stats error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -60,12 +51,7 @@ const getAllHospitals = async (req, res) => {
       data: hospitals,
     });
   } catch (err) {
-    console.error('Get hospitals error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -84,12 +70,7 @@ const getHospitalById = async (req, res) => {
       data: result.data,
     });
   } catch (err) {
-    console.error('Get hospital error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -108,12 +89,7 @@ const toggleHospitalStatus = async (req, res) => {
       data: result.data,
     });
   } catch (err) {
-    console.error('Toggle hospital status error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -128,12 +104,7 @@ const getAllPoliceStations = async (req, res) => {
       data: stations,
     });
   } catch (err) {
-    console.error('Get police stations error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -152,12 +123,7 @@ const getPoliceStationById = async (req, res) => {
       data: result.data,
     });
   } catch (err) {
-    console.error('Get police station error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -176,12 +142,7 @@ const togglePoliceStationStatus = async (req, res) => {
       data: result.data,
     });
   } catch (err) {
-    console.error('Toggle police station status error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -197,12 +158,7 @@ const getAllIncidents = async (req, res) => {
       data: incidents,
     });
   } catch (err) {
-    console.error('Get incidents error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -221,12 +177,7 @@ const getIncidentById = async (req, res) => {
       data: result.data,
     });
   } catch (err) {
-    console.error('Get incident error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -241,12 +192,7 @@ const getAllUsers = async (req, res) => {
       data: users,
     });
   } catch (err) {
-    console.error('Get users error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -262,12 +208,7 @@ const getReportData = async (req, res) => {
       data: report,
     });
   } catch (err) {
-    console.error('Get report data error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 
@@ -283,12 +224,7 @@ const getActivityLog = async (req, res) => {
       data: activities,
     });
   } catch (err) {
-    console.error('Get activity log error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
-    });
+    sendError(res, err);
   }
 };
 

@@ -4,22 +4,26 @@
 const REQUIRED_VARS = [
   'SUPABASE_URL',
   'SUPABASE_KEY',
+  'JWT_SECRET',
 ];
 
 const missing = REQUIRED_VARS.filter((key) => !process.env[key]);
 
+// Throw rather than process.exit: exiting during import kills a Vercel function without a reason.
 if (missing.length > 0) {
-  console.error(`[Config] Missing required environment variables: ${missing.join(', ')}`);
-  process.exit(1);
+  throw new Error(`[Config] Missing required environment variables: ${missing.join(', ')}`);
+}
+if (process.env.JWT_SECRET.length < 32) {
+  throw new Error('[Config] JWT_SECRET must be at least 32 characters');
 }
 
 module.exports = {
   port:            process.env.PORT || 5001,
-  nodeEnv:         process.env.NODE_ENV || 'development',
   supabaseUrl:     process.env.SUPABASE_URL,
   supabaseKey:     process.env.SUPABASE_KEY,
+  supabaseSchema:  process.env.SUPABASE_SCHEMA || 'public',
   jwtSecret:       process.env.JWT_SECRET,
-  jwtExpiresIn:    process.env.JWT_EXPIRES_IN || '7d',
+  demoMode:        process.env.DEMO_MODE === 'true',
   frontendUrl:     process.env.FRONTEND_URL || 'http://localhost:3001',
   adminFrontendUrl: process.env.ADMIN_FRONTEND_URL || 'http://localhost:3000',
   policeFrontendUrl: process.env.POLICE_FRONTEND_URL || 'http://localhost:3002',

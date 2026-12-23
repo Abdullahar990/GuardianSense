@@ -1,6 +1,18 @@
-const { body, param } = require('express-validator');
+const { body, param, validationResult } = require('express-validator');
 
-const validateCreateHospital = [
+const handleValidation = (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      error: errors.array().map((e) => e.msg).join(', '),
+    });
+  }
+  next();
+};
+
+const validateHospitalFields = [
   body('hospital_name')
     .trim()
     .notEmpty().withMessage('hospital_name is required')
@@ -27,16 +39,19 @@ const validateCreateHospital = [
   body('bed_capacity')
     .notEmpty().withMessage('bed_capacity is required')
     .isInt({ min: 1 }).withMessage('bed_capacity must be an integer >= 1'),
+];
+
+const validateCreateHospital = [
+  ...validateHospitalFields,
   body('password')
-    .optional()
-    .isString().withMessage('password must be a string')
-    .isLength({ min: 6 }).withMessage('password must be at least 6 characters'),
+    .isString().withMessage('password is required')
+    .isLength({ min: 8 }).withMessage('password must be at least 8 characters'),
 ];
 
 const validateUpdateHospital = [
   param('id')
     .isInt({ min: 1 }).withMessage('Hospital ID must be a positive integer'),
-  ...validateCreateHospital,
+  ...validateHospitalFields,
 ];
 
 const validateCreateDispatch = [
@@ -72,6 +87,7 @@ const validateHospitalIdParam = [
 ];
 
 module.exports = {
+  handleValidation,
   validateCreateHospital,
   validateUpdateHospital,
   validateCreateDispatch,

@@ -28,10 +28,10 @@ const findById = async (id) => {
   return data;
 };
 
-const create = async ({ hospital_name, address, city, phone, email, bed_capacity }) => {
+const create = async ({ hospital_name, address, city, phone, email, bed_capacity, password_hash }) => {
   const { data, error } = await supabase
     .from('hospitals')
-    .insert({ hospital_name, address, city, phone, email, bed_capacity, is_active: false, password_hash: 'temp_password' })
+    .insert({ hospital_name, address, city, phone, email, bed_capacity, is_active: false, password_hash })
     .select(SAFE_HOSPITAL_COLUMNS)
     .single();
 
@@ -162,11 +162,17 @@ const updateDispatchStatus = async (dispatchId, status) => {
 };
 
 const resolveIncident = async (incidentId) => {
-  // Note: incidents table does not have a resolved_at column in the current DB schema.
-  // Only set is_active = false to mark the incident as resolved.
+  const { data: open, error: openError } = await supabase
+    .from('incident_dispatch')
+    .select('dispatch_id')
+    .eq('incident_id', incidentId)
+    .neq('dispatch_status', 'Resolved');
+  if (openError) throw openError;
+  if (open.length) return;
+
   const { error } = await supabase
     .from('incidents')
-    .update({ is_active: false })
+    .update({ is_active: false, resolved_at: new Date().toISOString() })
     .eq('incident_id', incidentId);
 
   if (error) throw error;

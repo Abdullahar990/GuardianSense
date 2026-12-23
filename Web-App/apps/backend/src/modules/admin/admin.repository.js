@@ -1,5 +1,9 @@
 const supabase = require('../../config/db');
 
+// Never select('*') on accounts: that would return password_hash.
+const HOSPITAL_COLUMNS = 'hospital_id, hospital_name, address, city, phone, email, bed_capacity, is_active, created_at';
+const STATION_COLUMNS = 'station_id, station_name, address, city, phone, email, is_active, created_at';
+
 // ─── Admin Auth ───────────────────────────────────────────────────────────────
 
 const findAdminByEmail = async (email) => {
@@ -40,7 +44,7 @@ const getDashboardStats = async () => {
 const findAllHospitals = async () => {
   const { data, error } = await supabase
     .from('hospitals')
-    .select('*')
+    .select(HOSPITAL_COLUMNS)
     .order('hospital_id', { ascending: true });
 
   if (error) throw error;
@@ -50,7 +54,7 @@ const findAllHospitals = async () => {
 const findHospitalById = async (id) => {
   const { data, error } = await supabase
     .from('hospitals')
-    .select('*')
+    .select(HOSPITAL_COLUMNS)
     .eq('hospital_id', id)
     .single();
 
@@ -67,7 +71,7 @@ const toggleHospitalStatus = async (id) => {
     .from('hospitals')
     .update({ is_active: !hospital.is_active })
     .eq('hospital_id', id)
-    .select()
+    .select(HOSPITAL_COLUMNS)
     .single();
 
   if (error) throw error;
@@ -79,7 +83,7 @@ const toggleHospitalStatus = async (id) => {
 const findAllPoliceStations = async () => {
   const { data, error } = await supabase
     .from('police_stations')
-    .select('*')
+    .select(STATION_COLUMNS)
     .order('station_id', { ascending: true });
 
   if (error) throw error;
@@ -89,7 +93,7 @@ const findAllPoliceStations = async () => {
 const findPoliceStationById = async (id) => {
   const { data, error } = await supabase
     .from('police_stations')
-    .select('*')
+    .select(STATION_COLUMNS)
     .eq('station_id', id)
     .single();
 
@@ -106,7 +110,7 @@ const togglePoliceStationStatus = async (id) => {
     .from('police_stations')
     .update({ is_active: !station.is_active })
     .eq('station_id', id)
-    .select()
+    .select(STATION_COLUMNS)
     .single();
 
   if (error) throw error;

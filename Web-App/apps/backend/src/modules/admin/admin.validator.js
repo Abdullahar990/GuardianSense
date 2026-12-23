@@ -26,6 +26,7 @@ const validateLogin = validate([
     .notEmpty().withMessage('Email is required')
     .isEmail().withMessage('Must be a valid email'),
   body('password')
+    .isString().withMessage('Password is required')
     .notEmpty().withMessage('Password is required')
     .isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
 ]);

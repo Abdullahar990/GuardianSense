@@ -1,6 +1,8 @@
 const request = require('supertest');
 const app = require('../../../server');
 
+jest.mock('../../config/db', () => require('../../../test/fakeDb'));
+
 describe('Admin API', () => {
   // ── POST /api/admin/login ─────────────────────────────────────────────────
   describe('POST /api/admin/login', () => {
@@ -36,12 +38,11 @@ describe('Admin API', () => {
       expect(res.body.success).toBe(false);
     });
 
-    it('should return 401 for wrong credentials (requires DB)', async () => {
+    it('should return 401 for wrong credentials (mocked DB)', async () => {
       const res = await request(app)
         .post('/api/admin/login')
         .send({ email: 'nonexistent@admin.com', password: 'wrongpassword123' });
-      // 401 if DB connected, 500 if not
-      expect([401, 500]).toContain(res.statusCode);
+      expect(res.statusCode).toBe(401);
       expect(res.body.success).toBe(false);
     });
   });

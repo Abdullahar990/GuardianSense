@@ -22,17 +22,16 @@ const validateCreateStation = [
     .notEmpty().withMessage('email is required')
     .isEmail().withMessage('email must be a valid email address'),
   body('password')
-    .optional()
-    .isString().withMessage('password must be a string')
-    .isLength({ min: 6 }).withMessage('password must be at least 6 characters'),
+    .isString().withMessage('password is required')
+    .isLength({ min: 8 }).withMessage('password must be at least 8 characters'),
 ];
 
 const validateUpdateStation = [
-  body('station_name').optional().trim().notEmpty().isString(),
-  body('address').optional().trim().notEmpty().isString(),
-  body('city').optional().trim().notEmpty().isString(),
-  body('phone').optional().trim().notEmpty().matches(/^\+?[1-9]\d{1,14}$/),
-  body('email').optional().trim().notEmpty().isEmail(),
+  body('station_name').optional().trim().notEmpty().withMessage('station_name is not valid'),
+  body('address').optional().trim().notEmpty().withMessage('address is not valid'),
+  body('city').optional().trim().notEmpty().withMessage('city is not valid'),
+  body('phone').optional().trim().matches(/^\+?[1-9]\d{1,14}$/).withMessage('phone must be a valid phone number format'),
+  body('email').optional().trim().isEmail().withMessage('email must be a valid email address'),
 ];
 
 const validateDispatch = [
