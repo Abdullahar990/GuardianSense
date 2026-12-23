@@ -134,5 +134,19 @@ export const fetchHospitals = () => api<Hospital[]>("/api/admin/hospitals")
 export const fetchPoliceStations = () => api<PoliceStation[]>("/api/admin/police-stations")
 export const toggleHospitalStatus = (id: number) => api(`/api/admin/hospitals/${id}/status`, "PATCH")
 export const togglePoliceStationStatus = (id: number) => api(`/api/admin/police-stations/${id}/status`, "PATCH")
-export const fetchReports = () => api<ReportData>("/api/admin/reports")
+export interface ReportFilter {
+  from?: string
+  to?: string
+  department?: "" | "Hospital" | "Police"
+}
+
+/** Dates are whole local days (YYYY-MM-DD). */
+export const fetchReports = ({ from, to, department }: ReportFilter = {}) => {
+  const query = new URLSearchParams()
+  if (from) query.set("from_date", new Date(`${from}T00:00:00`).toISOString())
+  if (to) query.set("to_date", new Date(`${to}T23:59:59.999`).toISOString())
+  if (department) query.set("department", department)
+  return api<ReportData>(`/api/admin/reports${query.size ? `?${query}` : ""}`)
+}
+export const fetchIncidents = () => api<Incident[]>("/api/admin/incidents?status=active")
 export const fetchActivityLog = () => api<ActivityEntry[]>("/api/admin/activity-log?limit=50")

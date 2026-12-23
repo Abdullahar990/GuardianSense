@@ -1,29 +1,26 @@
 "use client"
 
-import { Shell } from "../../../../components/dashboard/shell"
-import { PageTitle } from "../../../../components/dashboard/ui"
+import { portal } from "@/portal"
+import { Chrome } from "@/shared/Chrome"
 
-export default function SettingsPage() {
+export default function AccountPage() {
   return (
-    <Shell>
+    <Chrome portal={portal}>
       {(admin) => (
         <>
-          <PageTitle title="Settings" text="Your administrator account" />
-          <dl className="max-w-md space-y-4 rounded-xl border border-gray-200 bg-white p-6 text-sm">
-            {[
-              ["Name", admin.name],
-              ["Email", admin.email],
-              ["Role", "Administrator"],
-              ["Session", "Ends 8 hours after sign-in"],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-gray-600">{label}</dt>
-                <dd className="break-words font-medium text-gray-900">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <h1>Account</h1>
+          <div className="columns">
+            <section className="panel" aria-labelledby="details-title">
+              <h2 id="details-title">{admin.name}</h2>
+              <dl className="facts">
+                <div><dt>Email</dt><dd>{admin.email}</dd></div>
+                <div><dt>Role</dt><dd>Administrator</dd></div>
+                <div><dt>Session</dt><dd>Ends 8 hours after sign-in</dd></div>
+              </dl>
+            </section>
+          </div>
         </>
       )}
-    </Shell>
+    </Chrome>
   )
 }

@@ -79,3 +79,18 @@ test("field messages from the server are shown", async () => {
   reply(400, { success: false, message: "Validation failed", error: "phone is required, city is required" })
   await assert.rejects(api("/api/x", "POST", {}), { message: "Validation failed: phone is required, city is required" })
 })
+
+test("incidents and reports ask the API for the filter chosen", async () => {
+  const { fetchIncidents, fetchReports } = await import("./api.ts")
+  reply(200, { success: true, data: [] })
+  await fetchIncidents()
+  assert.ok(sent.url.endsWith("/api/admin/incidents?status=active"))
+  await fetchReports()
+  assert.ok(sent.url.endsWith("/api/admin/reports"))
+  await fetchReports({ from: "2027-01-10", to: "2027-01-12", department: "Police" })
+  const query = new URL(sent.url).searchParams
+  assert.equal(query.get("department"), "Police")
+  // Whole local days: from the first millisecond to the last.
+  assert.equal(query.get("from_date"), new Date("2027-01-10T00:00:00").toISOString())
+  assert.equal(query.get("to_date"), new Date("2027-01-12T23:59:59.999").toISOString())
+})

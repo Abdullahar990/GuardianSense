@@ -1,0 +1,3 @@
+/* This portal's accent: the only token it changes. */
+:root { --accent: #6d28d9; --accent-ink: #ffffff; }
+:root[data-theme="dark"] { --accent: #c9adff; --accent-ink: #1f0a45; }
