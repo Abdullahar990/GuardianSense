@@ -288,11 +288,12 @@ export default function HospitalRegistrationPage() {
           <div className="flex items-start gap-2">
             <Checkbox
               id="terms"
+              aria-labelledby="terms-label"
               checked={agreed}
               onCheckedChange={(checked) => setAgreed(checked as boolean)}
               className="mt-0.5"
             />
-            <label htmlFor="terms" className="text-sm text-gray-600">
+            <label id="terms-label" htmlFor="terms" className="text-sm text-gray-600">
               I confirm that the information above is correct.
             </label>
           </div>

@@ -244,11 +244,12 @@ export default function PoliceRegistrationPage() {
             <input
               type="checkbox"
               id="terms"
+              aria-labelledby="terms-label"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
               className="mt-1"
             />
-            <label htmlFor="terms" className="text-sm text-gray-600">
+            <label id="terms-label" htmlFor="terms" className="text-sm text-gray-600">
               I confirm that the information above is correct.
             </label>
           </div>
