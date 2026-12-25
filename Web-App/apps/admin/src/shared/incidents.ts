@@ -37,7 +37,15 @@ const row = <D extends Dispatch>(id: number, place: Partial<Incident> | undefine
   dispatch,
 })
 
-/** Active incidents and our unresolved dispatches: unassigned first, then the oldest. */
+/** What still needs action first, then newest; the rest newest first. Ties go by id, so a refresh moves nothing. */
+export function sortIncidents<T>(items: T[], open: (i: T) => boolean, time: (i: T) => string | undefined, id: (i: T) => number) {
+  const since = (i: T) => Date.parse(time(i) ?? "") || 0 // no time: last in its group
+  return [...items].sort((a, b) => Number(open(b)) - Number(open(a)) || since(b) - since(a) || id(b) - id(a))
+}
+
+export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** Active incidents and our unresolved dispatches, in sortIncidents order. */
 export function queueRows<D extends Dispatch>(incidents: Incident[], dispatches: D[]): Row<D>[] {
   const mine = new Map(dispatches.map((d) => [d.incident_id, d]))
   const rows = incidents.map((i) => {
@@ -48,9 +56,8 @@ export function queueRows<D extends Dispatch>(incidents: Incident[], dispatches:
   for (const d of dispatches) {
     if (d.dispatch_status !== "Resolved" && !listed.has(d.incident_id)) rows.push(row(d.incident_id, d.incidents, d.dispatch_status, d))
   }
-  const urgent = (r: Row<D>) => (r.state === "Unassigned" ? 0 : 1)
-  const since = (r: Row<D>) => Date.parse(r.detected ?? r.dispatch?.dispatched_at ?? "") || 0
-  return rows.sort((a, b) => urgent(a) - urgent(b) || since(a) - since(b))
+  const open = (r: Row<D>) => r.state !== "Resolved" && r.state !== "Assigned elsewhere"
+  return sortIncidents(rows, open, (r) => r.detected ?? r.dispatch?.dispatched_at, (r) => r.id)
 }
 
 export function ago(iso: string, now = Date.now()) {
@@ -73,7 +80,7 @@ export function totals(rows: { state: State }[], unit: string) {
     const n = rows.filter((r) => r.state === state).length
     return n ? [`${n} ${text}`] : []
   })
-  return `${rows.length} open incident${rows.length === 1 ? "" : "s"}: ${parts.join(", ")}.`
+  return `${count(rows.length, "open incident")}: ${parts.join(", ")}.`
 }
 
 /** Three lines of 0.01 degrees around a coordinate, each placed from 0 to 1 across the drawing. */

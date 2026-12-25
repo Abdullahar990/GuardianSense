@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { fetchHospitals, fetchPoliceStations, toggleHospitalStatus, togglePoliceStationStatus } from "@/lib/api"
 import { portal } from "@/portal"
 import { Chrome, useToast } from "@/shared/Chrome"
+import { count } from "@/shared/incidents"
 import { Alert, LoadState, useAction, useLoad } from "@/shared/load"
 import { Segmented } from "@/shared/Segmented"
 import { closeSheet, openSheet, Sheet } from "@/shared/Sheet"
@@ -45,34 +46,37 @@ function Content({ initial }: { initial: Type }) {
           const verb = chosen?.active ? "Deactivate" : "Activate"
           return (
             <>
-              <p className="totals">{`${all.length} facilities, ${inactive} inactive.`}</p>
+              <p className="totals">{`${count(all.length, "facility", "facilities")}, ${inactive} inactive.`}</p>
               <div className="filter-bar">
                 <Segmented label="Type" value={type} onChange={setType} options={[["all", "All"], ["hospital", "Hospitals"], ["police", "Stations"]]} />
               </div>
               <input className="search" type="search" aria-label="Search facilities" placeholder="Search by name, city or email" value={search} onChange={(e) => setSearch(e.target.value)} />
-              <table className="table facilities">
-                <thead>
-                  <tr><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col">Access</th></tr>
-                </thead>
-                <tbody>
-                  {rows.map((f) => (
-                    <tr key={f.id}>
-                      <th scope="row">
-                        {f.name}
-                        <small>{f.id} · {f.kind} · {f.city}{f.beds !== undefined && ` · ${f.beds} beds`}</small>
-                      </th>
-                      <td>{f.phone}<small>{f.email}</small></td>
-                      <td><Status state={f.active ? "Active" : "Inactive"} /></td>
-                      <td>
-                        <button type="button" className="btn btn-plain" aria-label={`${f.active ? "Deactivate" : "Activate"} ${f.name}`} onClick={() => openSheet("facility", f.id)}>
-                          {f.active ? "Deactivate" : "Activate"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!rows.length && <p className="empty">No facilities match.</p>}
+              {rows.length ? (
+                <table className="table facilities">
+                  <thead>
+                    <tr><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col">Access</th></tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((f) => (
+                      <tr key={f.id}>
+                        <th scope="row">
+                          {f.name}
+                          <small>{f.id} · {f.kind} · {f.city}{f.beds !== undefined && ` · ${f.beds} beds`}</small>
+                        </th>
+                        <td>{f.phone}<small>{f.email}</small></td>
+                        <td><Status state={f.active ? "Active" : "Inactive"} /></td>
+                        <td>
+                          <button type="button" className="btn btn-plain" aria-label={`${f.active ? "Deactivate" : "Activate"} ${f.name}`} onClick={() => openSheet("facility", f.id)}>
+                            {f.active ? "Deactivate" : "Activate"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="empty">No facilities match.</p>
+              )}
               {chosen && (
                 <Sheet title={`${verb} ${chosen.name}?`} onClose={() => closeSheet("facility")}>
                   <p>{chosen.active ? "They will not be able to sign in or respond until activated again." : "They will be able to sign in and respond to incidents."}</p>

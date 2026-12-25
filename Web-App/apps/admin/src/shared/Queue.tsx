@@ -61,7 +61,12 @@ export function Queue<D extends Dispatch>({ desk }: { desk: Desk<D> }) {
             (past && { id: open, latitude: past.incidents?.latitude, longitude: past.incidents?.longitude, detected: past.incidents?.detected_at, state: past.dispatch_status, dispatch: past })
           return (
             <>
-              <p className="totals">{totals(rows, desk.unit)}</p>
+              {rows.length > 0 && (
+                <p className="totals">
+                  {totals(rows, desk.unit)}
+                  <span className="order">Needing action first, then newest.</span>
+                </p>
+              )}
               <div className="filter-bar">
                 <Segmented label="Show" value={show} onChange={filter} options={[["all", "All"], ["unassigned", "Unassigned"], ["ours", "Ours"]]} />
                 <button type="button" className="btn glass manual" onClick={() => openSheet("manual", 1)} aria-label="Manual dispatch">

@@ -13,7 +13,7 @@ import { useSession } from "./use-session"
 const noChange = () => () => {}
 
 // The demo's own made-up incidents, shown behind the glass so a visitor sees what is inside.
-const PREVIEW: Row[] = ([[4, "Unassigned", "55", 31.6, 74.4], [1, "Unassigned", "6", 31.5, 74.3], [3, "En Route", "41", 31.45, 74.25], [2, "Pending", "18", 31.55, 74.35]] as const).map(
+const PREVIEW: Row[] = ([[1, "Unassigned", "6", 31.5, 74.3], [2, "Pending", "18", 31.55, 74.35], [3, "En Route", "41", 31.45, 74.25], [4, "Unassigned", "55", 31.6, 74.4]] as const).map(
   ([id, state, minutes, latitude, longitude]) => ({ id, state, age: `${minutes} minutes ago`, latitude, longitude }),
 )
 

@@ -1,5 +1,5 @@
-import { expectGlassContrast, expectSheetKeyboard, withoutBackdropFilter } from '../checks.mjs';
-import { accountMenu, admin, expect, row, sheet, signIn, test } from './fixtures.mjs';
+import { expectBlur, expectGlassContrast, expectNoticeClear, expectScrollbars, expectSheetKeyboard, withoutBackdropFilter } from '../checks.mjs';
+import { accountMenu, admin, expect, portal, row, sheet, signIn, test } from './fixtures.mjs';
 
 const opener = (page) => (admin ? page.getByRole('button', { name: 'Deactivate Demo General Hospital' }) : row(page, 4).locator('.row-open'));
 const work = async (page) => {
@@ -32,6 +32,51 @@ for (const colorScheme of ['light', 'dark']) {
     await expectGlassContrast(page, '.toast');
   });
 }
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`${colorScheme}: the glass still blurs when the lens cannot draw`, async ({ page, viewport }) => {
+    await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms === 3200 ? 0 : later(f, ms, ...a)); });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await work(page);
+    await expectBlur(page, 'header.top');
+    await expectBlur(page, '.filter-bar .segmented');
+    if (viewport.width < 700) await expectBlur(page, 'nav.tabs');
+    if (!admin) await expectBlur(page, '.filter-bar .manual');
+    await accountMenu(page);
+    await expectBlur(page, '.menu');
+    await page.keyboard.press('Escape');
+    for (const url of admin ? ['/dashboard/access?facility=H-1'] : ['/dashboard?incident=4', '/dashboard?manual=1']) {
+      await page.goto(url);
+      await expectBlur(page, 'dialog.sheet');
+    }
+    if (admin) await sheet(page).getByRole('button', { name: 'Deactivate', exact: true }).click();
+    else {
+      await page.goto('/dashboard');
+      await row(page, 4).getByRole('button', { name: 'Dispatch: incident 4' }).click();
+    }
+    await expect(page.locator('.toast')).not.toHaveText('');
+    await expectBlur(page, '.toast');
+  });
+}
+
+test('no raw scrollbars, and no sheet covers the demo notice', async ({ page }) => {
+  await work(page);
+  for (const [width, height] of [[390, 844], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of portal.private) {
+      await page.goto(path);
+      await expect(page.locator('main .queue, main table, main .panel').first()).toBeVisible();
+      await expectScrollbars(page);
+    }
+    // The incident sheet after a dispatch is the tallest one.
+    for (const url of admin ? ['/dashboard/access?facility=H-1'] : ['/dashboard?incident=2', '/dashboard?manual=1']) {
+      await page.goto(url);
+      await expect(sheet(page)).toBeVisible();
+      await expectScrollbars(page);
+      await expectNoticeClear(page);
+    }
+  }
+});
 
 test('keyboard: a sheet holds focus, Esc returns it', async ({ page }) => {
   await work(page);

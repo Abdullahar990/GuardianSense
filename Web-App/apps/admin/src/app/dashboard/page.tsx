@@ -4,7 +4,7 @@ import Link from "next/link"
 import { fetchDashboardStats, fetchHospitals, fetchIncidents, fetchPoliceStations } from "@/lib/api"
 import { portal } from "@/portal"
 import { Chrome } from "@/shared/Chrome"
-import { ago } from "@/shared/incidents"
+import { ago, count, sortIncidents } from "@/shared/incidents"
 import { LoadState, useLoad } from "@/shared/load"
 import { Status } from "@/shared/status"
 
@@ -12,7 +12,7 @@ async function fetchOverview() {
   const [stats, hospitals, stations, active] = await Promise.all([fetchDashboardStats(), fetchHospitals(), fetchPoliceStations(), fetchIncidents()])
   return {
     stats,
-    unassigned: active.filter((i) => !i.incident_dispatch?.length).sort((a, b) => Date.parse(a.detected_at) - Date.parse(b.detected_at)),
+    unassigned: sortIncidents(active.filter((i) => !i.incident_dispatch?.length), () => true, (i) => i.detected_at, (i) => i.incident_id),
     inactive: [
       ...hospitals.filter((h) => !h.is_active).map((h) => ({ id: `H-${h.hospital_id}`, name: h.hospital_name, type: "hospital" })),
       ...stations.filter((s) => !s.is_active).map((s) => ({ id: `PS-${s.station_id}`, name: s.station_name, type: "police" })),
@@ -67,7 +67,7 @@ function Content() {
               <section className="panel figures" aria-labelledby="counts-title">
                 <h2 id="counts-title">In numbers</h2>
                 <dl className="facts">
-                  <div><dt>Active facilities</dt><dd>{stats.active_hospitals + stats.active_police_stations}<small>{stats.active_hospitals} hospitals, {stats.active_police_stations} police stations</small></dd></div>
+                  <div><dt>Active facilities</dt><dd>{stats.active_hospitals + stats.active_police_stations}<small>{count(stats.active_hospitals, "hospital")}, {count(stats.active_police_stations, "police station")}</small></dd></div>
                   <div><dt>Open incidents</dt><dd>{stats.active_incidents}</dd></div>
                   <div><dt>Resolved</dt><dd>{stats.resolved_incidents}</dd></div>
                   <div><dt>Dispatches</dt><dd>{stats.total_dispatches}</dd></div>

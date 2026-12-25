@@ -19,14 +19,24 @@ if (!admin) {
     await expect(page).toHaveURL('/login');
   });
 
-  test('unassigned first, then oldest; the filter is in the URL', async ({ page }) => {
+  test('needs action first, then newest; the order is said and kept; the filter is in the URL', async ({ page }) => {
     await signIn(page);
+    await expect(page.getByText('Needing action first, then newest.')).toBeVisible();
     await expect(page.locator('.queue li strong')).toHaveText(portal.order);
+    // Open one, act on it and refresh: the sheet stays on it and no row moves.
+    await row(page, 4).locator('.row-open').click();
+    await sheet(page).getByRole('button', { name: 'Dispatch', exact: true }).click();
+    await expect(sheet(page)).toContainText('was dispatched');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(sheet(page).getByRole('heading', { level: 2 })).toHaveText('Incident #4');
+    await expect(page.locator('.queue li strong')).toHaveText(portal.order);
+    await page.reload();
+    await page.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Unassigned', exact: true }).click();
     await expect(page).toHaveURL('/dashboard?show=unassigned');
-    await expect(page.locator('.queue li')).toHaveCount(portal.unassigned);
+    await expect(page.locator('.queue li')).toHaveCount(portal.unassigned - 1); // one was just dispatched
     await page.getByRole('button', { name: 'Ours' }).click();
-    await expect(page.locator('.queue li')).toHaveCount(1);
+    await expect(page.locator('.queue li')).toHaveCount(2);
   });
 
   test('the incident sheet acts, copies and closes with Back', async ({ page, context, browserName }) => {

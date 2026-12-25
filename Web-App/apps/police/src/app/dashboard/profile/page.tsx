@@ -59,7 +59,7 @@ function Details({ station }: { station: Station }) {
   return (
     <section className="panel" aria-labelledby="details-title">
       <h2 id="details-title">{station.station_name}</h2>
-      <p><Status state={station.is_active ? "Active" : "Inactive"} /> · Station ID {station.station_id}</p>
+      <p><Status state={station.is_active ? "Active" : "Inactive"} /> <span>· Station ID {station.station_id}</span></p>
       {DEMO && <p className="note">Editing the profile is off in this demo.</p>}
       <form className="form" onSubmit={save}>
         <fieldset disabled={DEMO} className="form">

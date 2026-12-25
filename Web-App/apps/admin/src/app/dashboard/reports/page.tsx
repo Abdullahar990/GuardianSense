@@ -4,6 +4,7 @@ import { useCallback, useState } from "react"
 import { fetchReports, type ReportFilter } from "@/lib/api"
 import { portal } from "@/portal"
 import { Chrome } from "@/shared/Chrome"
+import { count, sortIncidents } from "@/shared/incidents"
 import { when } from "@/shared/IncidentSheet"
 import { LoadState, useLoad } from "@/shared/load"
 import { Segmented } from "@/shared/Segmented"
@@ -25,7 +26,10 @@ function Content() {
     <>
       <h1>Incidents</h1>
       {/* Outside LoadState: the filters below must stay usable when a request fails. */}
-      <p className="totals">{r ? `${r.total_incidents} incidents: ${r.active_incidents} open, ${r.resolved_incidents} resolved. ${r.hospital_dispatches} hospital and ${r.police_dispatches} police dispatches.` : "Counting…"}</p>
+      <p className="totals">
+        {r ? `${count(r.total_incidents, "incident")}: ${r.active_incidents} open, ${r.resolved_incidents} resolved. ${r.hospital_dispatches} hospital and ${count(r.police_dispatches, "police dispatch", "police dispatches")}.` : "Counting…"}
+        <span className="order">Open first, then newest.</span>
+      </p>
       <div className="filter-bar">
         <Segmented
           label="Department"
@@ -40,17 +44,17 @@ function Content() {
       </div>
       <LoadState {...report}>
         {(r) => (
-          <>
-            <table className="table">
+          r.incidents.length ? (
+            <table className="table log">
               <thead>
                 <tr><th scope="col">Incident</th><th scope="col">Detected</th><th scope="col">Time to resolve</th><th scope="col">State</th></tr>
               </thead>
               <tbody>
-                {r.incidents.map((i) => (
+                {sortIncidents(r.incidents, (i) => i.is_active, (i) => i.detected_at, (i) => i.incident_id).map((i) => (
                   <tr key={i.incident_id}>
                     <th scope="row">#{i.incident_id}</th>
-                    <td>{when(i.detected_at)}</td>
-                    <td>{minutes(i.detected_at, i.resolved_at)}</td>
+                    <td data-label="Detected">{when(i.detected_at)}</td>
+                    <td data-label="Time to resolve">{minutes(i.detected_at, i.resolved_at)}</td>
                     <td className="states">
                       {!i.is_active ? (
                         <Status state="Resolved" />
@@ -67,8 +71,9 @@ function Content() {
                 ))}
               </tbody>
             </table>
-            {r.incidents.length === 0 && <p className="empty">No incidents match these filters.</p>}
-          </>
+          ) : (
+            <p className="empty">No incidents match these filters.</p>
+          )
         )}
       </LoadState>
     </>

@@ -42,6 +42,7 @@ a.btn { text-decoration: none; }
 .narrow { width: min(560px, 100% - 24px); margin: 0 auto; padding: 24px 0 64px; display: grid; gap: 16px; justify-items: start; }
 .narrow > .panel { justify-self: stretch; }
 .totals { margin: 4px 0 16px; color: var(--ink-2); }
+.order { display: block; }
 
 .filter-bar { position: sticky; z-index: 10; top: calc(78px + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 12px 0 16px; pointer-events: none; }
 .filter-bar > * { pointer-events: auto; }
@@ -60,7 +61,7 @@ a.btn { text-decoration: none; }
 .row-open .row-place { margin-left: auto; }
 .row-action { justify-self: stretch; grid-column: 3; }
 
-.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+.status { display: inline-flex; vertical-align: middle; align-items: center; gap: 6px; font-weight: 600; font-size: .92rem; white-space: nowrap; }
 .status .icon { width: 18px; height: 18px; }
 .status-bad { color: var(--bad); } .status-wait { color: var(--wait); } .status-go { color: var(--go); } .status-good { color: var(--good); } .status-off { color: var(--ink-2); }
 
@@ -91,8 +92,6 @@ a.btn { text-decoration: none; }
 .facts dt { color: var(--ink-2); }
 .facts dd { margin: 0; font-weight: 600; }
 
-.sheet { padding: 0; overflow: hidden; color: var(--ink); }
-.sheet-scroll { max-height: calc(100dvh - 24px); padding: 12px; overflow: auto; border-radius: inherit; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 12px 12px; }
 .sheet-head .icon-btn { flex: none; }
 .sheet-head h2 { min-width: 0; }
@@ -114,16 +113,20 @@ a.btn { text-decoration: none; }
 
 /* Login: the queue preview lies behind one glass card. */
 .login { position: relative; display: grid; place-items: center; min-height: calc(100dvh - 32px); padding: 24px 12px; overflow: hidden; isolation: isolate; }
-.preview { position: absolute; z-index: -1; top: 50%; left: 50%; width: 900px; max-width: none; translate: -50% -50%; display: grid; gap: 16px; }
+.preview { position: absolute; z-index: -1; top: 50%; left: 50%; width: min(900px, 100% - 24px); translate: -50% -50%; display: grid; gap: 16px; }
 .preview .queue li { padding-block: 22px; }
 .login-card { display: grid; gap: 12px; width: min(420px, 100%); padding: 24px; border-radius: var(--r-sheet); }
 .login-card .alert, .login-card .note { margin: 0; }
 .login-mark { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.password { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; align-items: center; }
-.password label { grid-column: 1 / -1; }
-.password input { grid-column: 1; }
-.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
-.links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+/* The eye lies inside the field, so the password field is as wide as the others. */
+.password { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.password input, .password .icon-btn { grid-area: 2 / 1; }
+.form .password input { padding-right: 52px; }
+.password .icon-btn { place-self: center end; margin-right: 2px; }
+/* The kit's toast is as wide as half the window at most. */
+.toast { width: max-content; max-width: calc(100% - 24px); text-align: center; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 600; }
 
 @media (min-width: 900px) {
   .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -154,14 +157,20 @@ a.btn { text-decoration: none; }
   .preview .queue li { grid-template-columns: minmax(0, 1fr) auto; height: 64px; padding-block: 0; }
   .preview .row-action, .preview .row-place { display: none; }
   .login-card { position: relative; margin-top: -64px; }
+}
+@media (max-width: 899px) {
   .table, .table tbody { display: block; }
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .table tr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 10px 12px; }
   .table th, .table td { padding: 2px 4px; }
   .table tbody tr:first-child { border-top: 0; }
+  .log tr td:not(:last-child) { grid-column: 1 / -1; }
+  .log tr th { grid-area: 1 / 1; }
+  .log tr td:last-child { grid-area: 1 / 2; justify-self: end; }
+  .log td[data-label]::before { content: attr(data-label) " "; color: var(--ink-2); }
+  .facilities th, .facilities td:nth-child(2) { grid-column: 1 / -1; }
+  .states { display: grid; }
 }
-@media (max-width: 379px) { .manual { width: 100%; } .manual span { display: inline; } .brand { padding: 0 8px; } }
-
 /* Admin */
 .figures { grid-column: 1 / -1; }
 .figures .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -176,7 +185,16 @@ a.btn { text-decoration: none; }
 .states .status { margin-right: 12px; }
 .dates { grid-template-columns: repeat(2, minmax(0, 220px)); margin-bottom: 12px; }
 ol.timeline { gap: 0; }
-@media (max-width: 759px) {
-  .facilities th, .facilities td:nth-child(2) { grid-column: 1 / -1; }
-  .states { display: grid; }
+
+/* The smallest phones. Last, so it wins. */
+@media (max-width: 379px) {
+  .brand { padding: 0 8px; }
+  .links { flex-direction: column; align-items: center; }
+  .page .queue li { grid-template-columns: minmax(0, 1fr); }
+  .page .queue li .status { padding: 0 10px; }
+  .preview .queue li { padding-inline: 4px; }
+  .preview .row-open strong { min-width: 0; font-size: 1rem; }
+  .preview .row-open span { font-size: .9rem; }
+  .attention { padding-block: 8px; }
+  .attention .status { width: 100%; margin-left: 0; }
 }
