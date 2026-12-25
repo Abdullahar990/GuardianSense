@@ -69,6 +69,8 @@ test('a list with nothing in it shows no empty table and says so once', async ({
     await page.goto(portal.private[1]);
   }
   await expect(page.locator('.empty')).toBeVisible();
+  const gap = await page.locator('.empty').evaluate((el) => el.getBoundingClientRect().top - document.querySelector('h1').getBoundingClientRect().bottom);
+  expect(gap, 'space between the heading and the empty card').toBeGreaterThanOrEqual(12);
   await expect(page.locator('main table')).toHaveCount(0);
 });
 
