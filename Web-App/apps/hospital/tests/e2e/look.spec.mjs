@@ -72,6 +72,7 @@ test('a list with nothing in it shows no empty table and says so once', async ({
   const gap = await page.locator('.empty').evaluate((el) => el.getBoundingClientRect().top - document.querySelector('h1').getBoundingClientRect().bottom);
   expect(gap, 'space between the heading and the empty card').toBeGreaterThanOrEqual(12);
   await expect(page.locator('main table')).toHaveCount(0);
+  if (admin) await expect(page.locator('.empty')).toHaveText('No incidents yet.'); // no filter is set
 });
 
 for (const longName of [false, true]) {

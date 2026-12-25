@@ -72,7 +72,7 @@ function Content() {
               </tbody>
             </table>
           ) : (
-            <p className="empty">No incidents match these filters.</p>
+            <p className="empty">{Object.values(filter).some(Boolean) ? "No incidents match these filters." : "No incidents yet."}</p>
           )
         )}
       </LoadState>
