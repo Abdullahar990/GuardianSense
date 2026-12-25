@@ -61,8 +61,8 @@ a.btn { text-decoration: none; }
 .row-open .row-place { margin-left: auto; }
 .row-action { justify-self: stretch; grid-column: 3; }
 
-.status { display: inline-flex; vertical-align: middle; align-items: center; gap: 6px; font-weight: 600; font-size: .92rem; white-space: nowrap; }
-.status .icon { width: 18px; height: 18px; }
+.status { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+.status .icon { align-self: center; width: 18px; height: 18px; } /* so the line takes its baseline from the word */
 .status-bad { color: var(--bad); } .status-wait { color: var(--wait); } .status-go { color: var(--go); } .status-good { color: var(--good); } .status-off { color: var(--ink-2); }
 
 .empty { display: grid; justify-items: center; gap: 12px; padding: 40px 20px; text-align: center; }

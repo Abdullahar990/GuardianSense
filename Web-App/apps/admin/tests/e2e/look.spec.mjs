@@ -107,3 +107,20 @@ test('the links under the sign-in card never leave one alone on a line', async (
     expect([1, tops.length], `${width}px`).toContain(new Set(tops).size);
   }
 });
+
+test('a status stands on the same line as the words beside it', async ({ page }) => {
+  test.skip(portal.kind !== 'police', 'only the police account puts words beside a status');
+  await signIn(page);
+  await page.goto('/dashboard/profile');
+  const line = page.locator('p', { hasText: 'Station ID' });
+  await expect(line).toBeVisible();
+  // The bottom of the letters of each text; the two sizes differ by under a pixel.
+  const bottoms = await line.evaluate((p) => [p.querySelector('.status').lastChild, p.lastElementChild.firstChild].map((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node.parentElement);
+    range.setStart(node, 0);
+    range.setEnd(node, node.length);
+    return range.getBoundingClientRect().bottom;
+  }));
+  expect(Math.abs(bottoms[0] - bottoms[1])).toBeLessThan(2);
+});
