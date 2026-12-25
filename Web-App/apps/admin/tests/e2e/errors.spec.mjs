@@ -1,4 +1,4 @@
-import { admin, expect, portal, row, signIn, test } from './fixtures.mjs';
+import { admin, expect, portal, row, sheet, signIn, test } from './fixtures.mjs';
 
 // The browser logs every failed request; these tests make them on purpose.
 test.use({ allow: /Failed to load resource|^(401|403|409|500|503) http|access control|NetworkError|ERR_FAILED|Cross-Origin Request Blocked/i });
@@ -65,3 +65,30 @@ if (!admin) {
     await expect(page.getByRole('button', { name: 'Update password' })).toBeDisabled();
   });
 }
+
+test('a sheet can be closed after a refresh in the background failed', async ({ page, api }) => {
+  test.skip(admin, 'the admin portal has no queue');
+  await signIn(page);
+  await page.locator('.queue .row-open').first().click();
+  await expect(sheet(page)).toBeVisible();
+  api.fail(data, 503);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByRole('alert').filter({ hasText: UNREACHABLE })).toBeAttached();
+  await expect(sheet(page).getByRole('button', { name: /Dispatch|Mark En Route|Resolve/ })).toBeDisabled();
+  await sheet(page).getByRole('button', { name: 'Close' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test('a year with too many digits does not break the report', async ({ page }) => {
+  test.skip(!admin, 'only the admin portal has reports');
+  await signIn(page);
+  await page.goto('/dashboard/reports');
+  await expect(page.locator('main table')).toBeVisible();
+  // As if typed: some browsers take six digits while the year is entered.
+  await page.getByLabel('From').evaluate((field) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, '202611-01-01');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('main table')).toBeVisible();
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+});

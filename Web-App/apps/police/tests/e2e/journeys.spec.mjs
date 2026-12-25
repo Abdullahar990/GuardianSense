@@ -145,3 +145,19 @@ test('the demo banner is on every page', async ({ page }) => {
     await expect(page.getByText(BANNER)).toBeVisible();
   }
 });
+
+test('a selection that ends outside the sheet does not close it, a press outside does', async ({ page }) => {
+  test.skip(admin, 'the admin portal has no sheet with a field');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Manual dispatch' }).click();
+  const input = sheet(page).getByRole('spinbutton').or(sheet(page).getByRole('textbox')).first();
+  await input.fill('4');
+  const field = await input.boundingBox();
+  await page.mouse.move(field.x + 20, field.y + field.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(3, 3, { steps: 6 }); // the corner is outside every sheet
+  await page.mouse.up();
+  await expect(input).toHaveValue('4');
+  await page.mouse.click(3, 3);
+  await expect(sheet(page)).toHaveCount(0);
+});

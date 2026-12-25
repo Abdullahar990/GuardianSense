@@ -143,8 +143,10 @@ export interface ReportFilter {
 /** Dates are whole local days (YYYY-MM-DD). */
 export const fetchReports = ({ from, to, department }: ReportFilter = {}) => {
   const query = new URLSearchParams()
-  if (from) query.set("from_date", new Date(`${from}T00:00:00`).toISOString())
-  if (to) query.set("to_date", new Date(`${to}T23:59:59.999`).toISOString())
+  // While a year is typed it can have more than four digits, which Date refuses.
+  const isDay = (d?: string) => /^\d{4}-\d\d-\d\d$/.test(d ?? "")
+  if (isDay(from)) query.set("from_date", new Date(`${from}T00:00:00`).toISOString())
+  if (isDay(to)) query.set("to_date", new Date(`${to}T23:59:59.999`).toISOString())
   if (department) query.set("department", department)
   return api<ReportData>(`/api/admin/reports${query.size ? `?${query}` : ""}`)
 }

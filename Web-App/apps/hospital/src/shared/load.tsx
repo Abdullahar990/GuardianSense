@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 const REFRESH_MS = 60_000
 const reloaders = new Set<() => Promise<void>>()
@@ -55,6 +55,9 @@ export function useLoad<T>(load: () => Promise<T>) {
   return { ...state, reload }
 }
 
+/** True while actions are off: one is running, or the data on screen may be out of date. Sheets read it. */
+export const Off = createContext(false)
+
 export function LoadState<T>({
   data,
   error,
@@ -68,6 +71,7 @@ export function LoadState<T>({
   busy?: boolean
   children: (data: T) => ReactNode
 }) {
+  const off = !!busy || !!error
   return (
     <>
       {error && (
@@ -79,8 +83,9 @@ export function LoadState<T>({
         </div>
       )}
       {data !== undefined ? (
-        // Off while an action runs, and while the list on screen may be out of date.
-        <fieldset disabled={busy || !!error} className="contents-set">{children(data)}</fieldset>
+        <Off.Provider value={off}>
+          <fieldset disabled={off} className="contents-set">{children(data)}</fieldset>
+        </Off.Provider>
       ) : (
         !error && <p role="status" className="quiet">Loading…</p>
       )}

@@ -1,7 +1,9 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react"
+import { useContext, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { X } from "lucide-react"
+import { Off } from "./load"
 
 // Sheets with a URL (?incident=3), so Back closes them.
 export function openSheet(key: string, value: string | number) {
@@ -22,6 +24,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const closing = useRef(false)
+  // Only a press that begins outside closes: selecting text may end outside, and the sheet has a rim.
+  const outside = useRef(false)
+  const off = useContext(Off)
   // Once only: Chrome can fire both `cancel` and `close` for one Esc, which would go back twice.
   const close = () => {
     if (closing.current) return
@@ -48,7 +53,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     if (!dialog.contains(document.activeElement)) dialog.querySelector("h2")!.focus()
   })
 
-  return (
+  // In <body>, outside the page's switched-off fieldset: Close must always work.
+  return createPortal(
     <dialog
       ref={ref}
       className="sheet glass"
@@ -61,8 +67,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       onClose={(e) => {
         if (!e.currentTarget.open && e.currentTarget.isConnected) close()
       }}
+      onPointerDown={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        outside.current = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close()
+        if (outside.current && e.target === e.currentTarget) close()
       }}
     >
       <div className="sheet-scroll">
@@ -72,8 +82,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
             <X className="icon" aria-hidden="true" />
           </button>
         </div>
-        <div className="sheet-body">{children}</div>
+        <fieldset disabled={off} className="contents-set">
+          <div className="sheet-body">{children}</div>
+        </fieldset>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
