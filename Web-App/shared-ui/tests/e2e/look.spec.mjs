@@ -74,22 +74,27 @@ test('a list with nothing in it shows no empty table and says so once', async ({
   await expect(page.locator('main table')).toHaveCount(0);
 });
 
-test('a table never breaks a word to fit', async ({ page }) => {
-  test.skip(!admin, 'only the admin table has addresses');
-  await signIn(page);
-  await page.goto('/dashboard/access');
-  await expect(page.locator('tbody tr').first()).toBeVisible();
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    // An email address on one line is one box; broken in the middle it is two.
-    const broken = await page.locator('td small').evaluateAll((all) => all.filter((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return range.getClientRects().length > 1;
-    }).length);
-    expect(broken, `${width}px`).toBe(0);
-  }
-});
+for (const longName of [false, true]) {
+  test.describe(longName ? 'with long names' : 'with the sample names', () => {
+    test.use({ apiOptions: { longName } });
+    test('a table never breaks a word to fit', async ({ page }) => {
+      test.skip(!admin, 'only the admin table has addresses');
+      await signIn(page);
+      await page.goto('/dashboard/access');
+      await expect(page.locator('tbody tr').first()).toBeVisible();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        // An email address on one line is one box; broken in the middle it is two.
+        const broken = await page.locator('td small').evaluateAll((all) => all.filter((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length > 1;
+        }).length);
+        expect(broken, `${width}px`).toBe(0);
+      }
+    });
+  });
+}
 
 test('the smallest phone gets one row of controls above the queue', async ({ page }) => {
   test.skip(admin, 'the admin portal has no queue');

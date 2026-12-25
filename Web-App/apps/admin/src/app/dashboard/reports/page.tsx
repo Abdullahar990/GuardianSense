@@ -26,10 +26,10 @@ function Content() {
     <>
       <h1>Incidents</h1>
       {/* Outside LoadState: the filters below must stay usable when a request fails. */}
-      <p className="totals">
+      {!(report.error && !r) && <p className="totals">
         {r ? `${count(r.total_incidents, "incident")}: ${r.active_incidents} open, ${r.resolved_incidents} resolved. ${r.hospital_dispatches} hospital and ${count(r.police_dispatches, "police dispatch", "police dispatches")}.` : "Counting…"}
-        <span className="order">Open first, then newest.</span>
-      </p>
+        {!!r?.incidents.length && <span className="order">Open first, then newest.</span>}
+      </p>}
       <div className="filter-bar">
         <Segmented
           label="Department"
